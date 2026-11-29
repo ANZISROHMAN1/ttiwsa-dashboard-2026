@@ -214,9 +214,9 @@ export function AreaAchievementSection({
   // Chart dataset in code order (01 to 12)
   const chartItems = useMemo(() => {
     if (scopeMode === "regional") {
-      return activeRegionalData;
+      return [...activeRegionalData].sort((a, b) => a.regional.localeCompare(b.regional));
     }
-    return activeAreaData;
+    return [...activeAreaData].sort((a, b) => a.area.localeCompare(b.area));
   }, [activeRegionalData, activeAreaData, scopeMode]);
 
   const labels = useMemo(() => {
