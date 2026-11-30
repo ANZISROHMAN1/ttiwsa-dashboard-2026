@@ -277,6 +277,7 @@ export function PerformanceEasternLeaderboardView({ data }: PerformanceEasternLe
   const handleExportCSV = () => {
     const headers = [
       "No",
+      "No Master KPI",
       "Indikator",
       "Segmen",
       "Target",
@@ -291,9 +292,10 @@ export function PerformanceEasternLeaderboardView({ data }: PerformanceEasternLe
       "KPI Racing",
     ];
     const rows = [headers.join(",")];
-    filteredIndicators.forEach((ind) => {
+    filteredIndicators.forEach((ind, idx) => {
       rows.push(
         [
+          idx + 1,
           ind.no,
           `"${ind.indikator.replace(/"/g, '""')}"`,
           `"${ind.segmen}"`,
@@ -892,8 +894,13 @@ export function PerformanceEasternLeaderboardView({ data }: PerformanceEasternLe
                                     })
                                     .map((ind, iIdx) => (
                                     <tr key={`ind-${item.district}-${iIdx}`} className="hover:bg-[var(--surface-hover)] transition-colors">
-                                      <td className="px-3 py-2 text-center text-foreground-muted font-mono">
-                                        {ind.no || iIdx + 1}
+                                      <td className="px-3 py-2 text-center font-mono" title={`No Urut: ${iIdx + 1}${ind.no ? ` | No Master KPI: #${ind.no}` : ""}`}>
+                                        <div className="flex flex-col items-center justify-center">
+                                          <span className="font-bold text-foreground text-xs">{iIdx + 1}</span>
+                                          {ind.no && (
+                                            <span className="text-[9px] text-foreground-muted/60 leading-none mt-0.5">#{ind.no}</span>
+                                          )}
+                                        </div>
                                       </td>
                                       <td className="px-3 py-2 font-semibold text-foreground">{ind.indikator}</td>
                                       <td className="px-3 py-2 text-center text-foreground-muted tabular-nums">
@@ -1371,7 +1378,7 @@ export function PerformanceEasternLeaderboardView({ data }: PerformanceEasternLe
               <table className="w-full text-left text-xs border-collapse">
                 <thead>
                   <tr className="bg-[var(--surface-hover)] text-foreground-muted border-b border-[var(--border)]">
-                    <th className="px-3 py-3 font-semibold text-center w-12">NO</th>
+                    <th className="px-3 py-3 font-semibold text-center w-14" title="Nomor Urut & No Master KPI (#)">NO</th>
                     <th className="px-4 py-3 font-semibold min-w-[220px]">INDIKATOR</th>
                     <th className="px-3 py-3 font-semibold text-center">SEGMEN</th>
                     <th className="px-3 py-3 font-semibold text-center">TARGET</th>
@@ -1382,7 +1389,7 @@ export function PerformanceEasternLeaderboardView({ data }: PerformanceEasternLe
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[var(--border)]">
-                  {filteredIndicators.map((ind) => {
+                  {filteredIndicators.map((ind, idx) => {
                     const segColor = SEGMEN_COLORS[ind.segmen?.toUpperCase()] || {
                       bg: "bg-zinc-500/10",
                       text: "text-zinc-400",
@@ -1390,8 +1397,13 @@ export function PerformanceEasternLeaderboardView({ data }: PerformanceEasternLe
                     };
 
                     return (
-                      <tr key={`ind-${ind.no}`} className="hover:bg-[var(--surface-hover)] transition-colors">
-                        <td className="px-3 py-2.5 text-center text-foreground-muted font-mono">{ind.no}</td>
+                      <tr key={`ind-${ind.no}-${idx}`} className="hover:bg-[var(--surface-hover)] transition-colors">
+                        <td className="px-3 py-2.5 text-center font-mono" title={`No Urut: ${idx + 1} | No Master KPI: #${ind.no}`}>
+                          <div className="flex flex-col items-center justify-center">
+                            <span className="font-bold text-foreground text-xs">{idx + 1}</span>
+                            <span className="text-[9px] text-foreground-muted/60 leading-none mt-0.5">#{ind.no}</span>
+                          </div>
+                        </td>
                         <td className="px-4 py-2.5">
                           <div className="font-semibold text-foreground flex items-center gap-1.5">
                             {ind.indikator}

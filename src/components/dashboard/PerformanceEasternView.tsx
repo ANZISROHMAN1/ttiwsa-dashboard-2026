@@ -349,6 +349,7 @@ export function PerformanceEasternView({ data }: PerformanceEasternViewProps) {
   const handleExportCSV = () => {
     const headers = [
       "No",
+      "No Master KPI",
       "Indikator",
       "Segmen",
       "Target",
@@ -364,7 +365,7 @@ export function PerformanceEasternView({ data }: PerformanceEasternViewProps) {
     ];
 
     const csvRows = [headers.join(",")];
-    filteredIndicators.forEach((ind) => {
+    filteredIndicators.forEach((ind, idx) => {
       const weekMetrics = ind.weeks?.[selectedPeriod];
       const eastern = weekMetrics?.eastern || ind.eastern;
       const bogor = weekMetrics?.bogor || ind.bogor;
@@ -374,6 +375,7 @@ export function PerformanceEasternView({ data }: PerformanceEasternViewProps) {
 
       csvRows.push(
         [
+          idx + 1,
           ind.no,
           `"${ind.indikator.replace(/"/g, '""')}"`,
           `"${ind.segmen}"`,
@@ -1049,7 +1051,7 @@ export function PerformanceEasternView({ data }: PerformanceEasternViewProps) {
           <table className="w-full text-left text-xs border-collapse">
             <thead className="sticky top-0 z-10 bg-[var(--background)]/95 backdrop-blur-md border-b border-[var(--border)]">
               <tr className="text-foreground-muted">
-                <th className="px-3 py-3 font-semibold text-center w-12">NO</th>
+                <th className="px-3 py-3 font-semibold text-center w-14" title="Nomor Urut & No Master KPI (#)">NO</th>
                 <th className="px-4 py-3 font-semibold min-w-[260px]">INDIKATOR</th>
                 <th className="px-3 py-3 font-semibold text-center">SEGMEN</th>
                 <th className="px-3 py-3 font-semibold text-center">TIPE</th>
@@ -1105,7 +1107,12 @@ export function PerformanceEasternView({ data }: PerformanceEasternViewProps) {
 
                 return (
                   <tr key={`ind-${ind.no}-${idx}`} className="hover:bg-[var(--surface-hover)] transition-colors">
-                    <td className="px-3 py-3 text-center text-foreground-muted font-mono">{ind.no}</td>
+                    <td className="px-3 py-3 text-center font-mono" title={`No Urut: ${idx + 1} | No Master KPI: #${ind.no}`}>
+                      <div className="flex flex-col items-center justify-center">
+                        <span className="font-bold text-foreground text-xs">{idx + 1}</span>
+                        <span className="text-[9px] text-foreground-muted/60 leading-none mt-0.5">#{ind.no}</span>
+                      </div>
+                    </td>
                     <td className="px-4 py-3 font-medium text-foreground">
                       <div className="leading-snug" title={ind.indikator}>
                         {ind.indikator}
