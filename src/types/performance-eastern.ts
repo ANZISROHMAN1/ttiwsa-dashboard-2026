@@ -29,6 +29,14 @@ export interface DistrictMetric {
   ach: number | string | null;
 }
 
+export interface WeekDistrictMetrics {
+  target?: number | string | null;
+  eastern: DistrictMetric;
+  bogor: DistrictMetric;
+  bekasi: DistrictMetric;
+  karawang: DistrictMetric;
+}
+
 export interface IndicatorRow {
   no: number;
   indikator: string;
@@ -45,6 +53,12 @@ export interface IndicatorRow {
     karawang: string;
   };
   kpiRacing: boolean;
+  weeks?: Record<string, WeekDistrictMetrics>;
+}
+
+export interface WeekOption {
+  key: string;
+  label: string;
 }
 
 export interface PerformanceEasternData {
@@ -52,6 +66,8 @@ export interface PerformanceEasternData {
     prevPeriod: string;
     currentPeriod: string;
   };
+  availableWeeks?: WeekOption[];
+  weekSummaries?: Record<string, SummaryVariations>;
   summaries: SummaryVariations;
   indicators: IndicatorRow[];
   lastUpdated: string;

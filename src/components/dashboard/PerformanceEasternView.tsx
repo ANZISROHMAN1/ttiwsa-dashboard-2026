@@ -46,7 +46,6 @@ interface PerformanceEasternViewProps {
 
 type SummaryVariationKey = "standard" | "naDianggapAch" | "naDiexclude";
 type DistrictFilterKey = "ALL" | "BOGOR" | "BEKASI" | "KARAWANG";
-type PeriodKey = "CURRENT" | "PREV";
 
 const SEGMEN_COLORS: Record<string, { bg: string; text: string; border: string; chartColor: string }> = {
   NETWORK: { bg: "bg-cyan-500/10", text: "text-cyan-400", border: "border-cyan-500/30", chartColor: "rgba(6, 182, 212, 0.85)" },
@@ -98,7 +97,8 @@ export function PerformanceEasternView({ data }: PerformanceEasternViewProps) {
 
   // State
   const selectedVariation: SummaryVariationKey = "standard";
-  const [selectedPeriod, setSelectedPeriod] = useState<PeriodKey>("CURRENT");
+  const defaultPeriod = data.availableWeeks?.[0]?.key || "W4";
+  const [selectedPeriod, setSelectedPeriod] = useState<string>(defaultPeriod);
   const [selectedDistrict, setSelectedDistrict] = useState<DistrictFilterKey>("ALL");
   const [selectedSegmen, setSelectedSegmen] = useState<string>("ALL");
   const [racingFilter, setRacingFilter] = useState<"ALL" | "RACING" | "NON_RACING">("ALL");
@@ -107,8 +107,11 @@ export function PerformanceEasternView({ data }: PerformanceEasternViewProps) {
   const [searchQuery, setSearchQuery] = useState("");
 
   const currentSummaryList: SegmentSummaryRow[] = useMemo(() => {
+    if (data.weekSummaries && data.weekSummaries[selectedPeriod]) {
+      return data.weekSummaries[selectedPeriod][selectedVariation] || [];
+    }
     return data.summaries[selectedVariation] || [];
-  }, [data.summaries, selectedVariation]);
+  }, [data.weekSummaries, data.summaries, selectedPeriod, selectedVariation]);
 
   const totalRow = useMemo(() => {
     return (
@@ -117,22 +120,35 @@ export function PerformanceEasternView({ data }: PerformanceEasternViewProps) {
     );
   }, [currentSummaryList]);
 
-  // District rankings based on Total Row
+  // Active segment row based on selectedSegmen
+  const activeSegmentRow = useMemo(() => {
+    if (selectedSegmen === "ALL") return totalRow;
+    return (
+      currentSummaryList.find((s) => {
+        const sName = s.segmen.toUpperCase();
+        if (selectedSegmen === "EBIS") return sName === "ENTERPRISE" || sName === "EBIS";
+        return sName === selectedSegmen.toUpperCase();
+      }) || totalRow
+    );
+  }, [selectedSegmen, currentSummaryList, totalRow]);
+
+  // District rankings dynamically based on active segment row
   const districtRankings = useMemo(() => {
-    if (!totalRow) return [];
+    const rowToUse = activeSegmentRow || totalRow;
+    if (!rowToUse) return [];
     const districts: ("bogor" | "bekasi" | "karawang")[] = ["bogor", "bekasi", "karawang"];
     const items = districts.map((key) => {
-      const metric = totalRow.districts[key];
-      const percentNum = parsePercent(metric.percent);
+      const metric = rowToUse.districts[key];
+      const percentNum = parsePercent(metric?.percent || "0%");
       return {
         key: key.toUpperCase() as DistrictFilterKey,
         name: key.toUpperCase(),
-        percentStr: metric.percent || "0%",
+        percentStr: metric?.percent || "0%",
         percentNum,
-        ach: Number(metric.ach) || 0,
-        notAch: Number(metric.notAch) || 0,
-        na: Number(metric.na) || 0,
-        total: Number(metric.total) || 0,
+        ach: Number(metric?.ach) || 0,
+        notAch: Number(metric?.notAch) || 0,
+        na: Number(metric?.na) || 0,
+        total: Number(metric?.total) || 0,
       };
     });
 
@@ -140,7 +156,7 @@ export function PerformanceEasternView({ data }: PerformanceEasternViewProps) {
       if (b.percentNum !== a.percentNum) return b.percentNum - a.percentNum;
       return b.ach - a.ach;
     });
-  }, [totalRow]);
+  }, [activeSegmentRow, totalRow]);
 
   // WISA Best SA & STO for active district
   const wisaDistrictStats = useMemo(() => {
@@ -173,7 +189,7 @@ export function PerformanceEasternView({ data }: PerformanceEasternViewProps) {
     };
   }, [selectedDistrict, wisaData]);
 
-  // Segments breakdown for Eastern Doughnut chart
+  // Segments breakdown for Eastern Doughnut chart (interactive highlighting)
   const segmentChartData = useMemo(() => {
     const segRows = currentSummaryList.filter((s) => !s.segmen.toUpperCase().includes("TOTAL"));
     const labels: string[] = [];
@@ -181,12 +197,24 @@ export function PerformanceEasternView({ data }: PerformanceEasternViewProps) {
     const bgColors: string[] = [];
 
     segRows.forEach((row) => {
-      const metric = selectedPeriod === "CURRENT" ? row.currentMonth : row.prevMonth;
+      const metric = row.currentMonth;
       const pNum = parsePercent(metric.percent);
       labels.push(row.segmen);
       values.push(pNum);
+
       const conf = SEGMEN_COLORS[row.segmen.toUpperCase()] || { chartColor: "rgba(148, 163, 184, 0.85)" };
-      bgColors.push(conf.chartColor);
+      const isSegActive =
+        selectedSegmen === "ALL" ||
+        row.segmen.toUpperCase() === selectedSegmen.toUpperCase() ||
+        (selectedSegmen === "EBIS" && row.segmen.toUpperCase() === "ENTERPRISE");
+
+      if (isSegActive) {
+        bgColors.push(conf.chartColor);
+      } else {
+        bgColors.push(
+          theme === "dark" ? "rgba(100, 116, 139, 0.2)" : "rgba(203, 213, 225, 0.4)"
+        );
+      }
     });
 
     return {
@@ -200,7 +228,7 @@ export function PerformanceEasternView({ data }: PerformanceEasternViewProps) {
         },
       ],
     };
-  }, [currentSummaryList, selectedPeriod, theme]);
+  }, [currentSummaryList, selectedSegmen, theme]);
 
   const doughnutOptions = {
     responsive: true,
@@ -277,15 +305,21 @@ export function PerformanceEasternView({ data }: PerformanceEasternViewProps) {
 
       // Ach filter
       if (achFilter !== "ALL") {
+        const weekMetrics = ind.weeks?.[selectedPeriod];
+        const easternAchRaw = weekMetrics?.eastern?.ach ?? ind.eastern.ach;
+        const bogorAchRaw = weekMetrics?.bogor?.ach ?? ind.bogor.ach;
+        const bekasiAchRaw = weekMetrics?.bekasi?.ach ?? ind.bekasi.ach;
+        const karawangAchRaw = weekMetrics?.karawang?.ach ?? ind.karawang.ach;
+
         let achVal: number = 0;
         if (selectedDistrict === "BOGOR") {
-          achVal = typeof ind.bogor.ach === "number" ? ind.bogor.ach : parseFloat(String(ind.bogor.ach || 0));
+          achVal = typeof bogorAchRaw === "number" ? bogorAchRaw : parseFloat(String(bogorAchRaw || 0));
         } else if (selectedDistrict === "BEKASI") {
-          achVal = typeof ind.bekasi.ach === "number" ? ind.bekasi.ach : parseFloat(String(ind.bekasi.ach || 0));
+          achVal = typeof bekasiAchRaw === "number" ? bekasiAchRaw : parseFloat(String(bekasiAchRaw || 0));
         } else if (selectedDistrict === "KARAWANG") {
-          achVal = typeof ind.karawang.ach === "number" ? ind.karawang.ach : parseFloat(String(ind.karawang.ach || 0));
+          achVal = typeof karawangAchRaw === "number" ? karawangAchRaw : parseFloat(String(karawangAchRaw || 0));
         } else {
-          achVal = typeof ind.eastern.ach === "number" ? ind.eastern.ach : parseFloat(String(ind.eastern.ach || 0));
+          achVal = typeof easternAchRaw === "number" ? easternAchRaw : parseFloat(String(easternAchRaw || 0));
         }
         const isAchieved = !isNaN(achVal) && achVal >= 100;
         if (achFilter === "ACH" && !isAchieved) return false;
@@ -299,15 +333,17 @@ export function PerformanceEasternView({ data }: PerformanceEasternViewProps) {
     if (displayLimit === "TOP10") {
       result = [...result]
         .sort((a, b) => {
-          const achA = typeof a.eastern.ach === "number" ? a.eastern.ach : parseFloat(String(a.eastern.ach || 0));
-          const achB = typeof b.eastern.ach === "number" ? b.eastern.ach : parseFloat(String(b.eastern.ach || 0));
+          const weekA = a.weeks?.[selectedPeriod]?.eastern?.ach ?? a.eastern.ach;
+          const weekB = b.weeks?.[selectedPeriod]?.eastern?.ach ?? b.eastern.ach;
+          const achA = typeof weekA === "number" ? weekA : parseFloat(String(weekA || 0));
+          const achB = typeof weekB === "number" ? weekB : parseFloat(String(weekB || 0));
           return achB - achA;
         })
         .slice(0, 10);
     }
 
     return result;
-  }, [data.indicators, searchQuery, selectedSegmen, racingFilter, achFilter, selectedDistrict, displayLimit]);
+  }, [data.indicators, searchQuery, selectedSegmen, racingFilter, achFilter, selectedDistrict, selectedPeriod, displayLimit]);
 
   // Export CSV
   const handleExportCSV = () => {
@@ -329,20 +365,27 @@ export function PerformanceEasternView({ data }: PerformanceEasternViewProps) {
 
     const csvRows = [headers.join(",")];
     filteredIndicators.forEach((ind) => {
+      const weekMetrics = ind.weeks?.[selectedPeriod];
+      const eastern = weekMetrics?.eastern || ind.eastern;
+      const bogor = weekMetrics?.bogor || ind.bogor;
+      const bekasi = weekMetrics?.bekasi || ind.bekasi;
+      const karawang = weekMetrics?.karawang || ind.karawang;
+      const target = weekMetrics?.target ?? ind.target;
+
       csvRows.push(
         [
           ind.no,
           `"${ind.indikator.replace(/"/g, '""')}"`,
           `"${ind.segmen}"`,
-          ind.target ?? "",
-          ind.eastern.real ?? "",
-          ind.eastern.ach ?? "",
-          ind.bogor.real ?? "",
-          ind.bogor.ach ?? "",
-          ind.bekasi.real ?? "",
-          ind.bekasi.ach ?? "",
-          ind.karawang.real ?? "",
-          ind.karawang.ach ?? "",
+          target ?? "",
+          eastern.real ?? "",
+          eastern.ach ?? "",
+          bogor.real ?? "",
+          bogor.ach ?? "",
+          bekasi.real ?? "",
+          bekasi.ach ?? "",
+          karawang.real ?? "",
+          karawang.ach ?? "",
           ind.kpiRacing ? "YES" : "NO",
         ].join(",")
       );
@@ -352,14 +395,26 @@ export function PerformanceEasternView({ data }: PerformanceEasternViewProps) {
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.setAttribute("download", `performance_eastern_${selectedDistrict}_${Date.now()}.csv`);
+    link.setAttribute("download", `performance_eastern_${selectedDistrict}_${selectedPeriod}_${Date.now()}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
   };
 
-  const easternMetric = selectedPeriod === "CURRENT" ? totalRow?.currentMonth : totalRow?.prevMonth;
-  const periodLabel = selectedPeriod === "CURRENT" ? data.periods.currentPeriod : data.periods.prevPeriod;
+  const periodLabel = useMemo(() => {
+    const matched = data.availableWeeks?.find((w) => w.key === selectedPeriod);
+    if (matched) return matched.label;
+    if (selectedPeriod === "CURRENT") return data.periods.currentPeriod;
+    if (selectedPeriod === "PREV") return data.periods.prevPeriod;
+    return selectedPeriod;
+  }, [data.availableWeeks, data.periods, selectedPeriod]);
+
+  const easternMetric = useMemo(() => {
+    if (selectedSegmen === "ALL") {
+      return totalRow?.currentMonth;
+    }
+    return activeSegmentRow?.currentMonth;
+  }, [selectedSegmen, totalRow, activeSegmentRow]);
 
   return (
     <div className="space-y-6 animate-fade-in">
@@ -395,15 +450,25 @@ export function PerformanceEasternView({ data }: PerformanceEasternViewProps) {
             <span className="text-[10px] text-foreground-muted font-semibold uppercase px-1">Periode:</span>
             <select
               value={selectedPeriod}
-              onChange={(e) => setSelectedPeriod(e.target.value as PeriodKey)}
+              onChange={(e) => setSelectedPeriod(e.target.value)}
               className="bg-transparent text-xs font-bold text-foreground focus:outline-none cursor-pointer"
             >
-              <option value="CURRENT" className="bg-[var(--surface)] text-foreground">
-                {data.periods.currentPeriod || "W2 Oktober 2026"}
-              </option>
-              <option value="PREV" className="bg-[var(--surface)] text-foreground">
-                {data.periods.prevPeriod || "FM September 2026"}
-              </option>
+              {data.availableWeeks && data.availableWeeks.length > 0 ? (
+                data.availableWeeks.map((w) => (
+                  <option key={w.key} value={w.key} className="bg-[var(--surface)] text-foreground">
+                    {w.label}
+                  </option>
+                ))
+              ) : (
+                <>
+                  <option value="CURRENT" className="bg-[var(--surface)] text-foreground">
+                    {data.periods.currentPeriod || "W4 OKTOBER 2026"}
+                  </option>
+                  <option value="PREV" className="bg-[var(--surface)] text-foreground">
+                    {data.periods.prevPeriod || "FM SEPTEMBER 2026"}
+                  </option>
+                </>
+              )}
             </select>
           </div>
         </div>
@@ -453,13 +518,13 @@ export function PerformanceEasternView({ data }: PerformanceEasternViewProps) {
               <div>
                 <span className="text-[10px] font-bold text-accent-blue uppercase tracking-wider flex items-center gap-1.5">
                   <Crown className="w-3.5 h-3.5 text-accent-blue" />
-                  Best Regional di Area 2
+                  {selectedSegmen === "ALL" ? "Best Regional di Area 2" : `Segmen ${selectedSegmen}`}
                 </span>
                 <h3 className="text-base font-bold text-foreground mt-0.5">
-                  Eastern Region Performance
+                  {selectedSegmen === "ALL" ? "Eastern Region Performance" : `Eastern - Segmen ${selectedSegmen}`}
                 </h3>
                 <p className="text-xs text-foreground-muted mt-0.5">
-                  {periodLabel} • Evaluasi 5 Segmen Utama
+                  {periodLabel} • {selectedSegmen === "ALL" ? "Evaluasi 5 Segmen Utama" : `Evaluasi Khusus Segmen ${selectedSegmen}`}
                 </p>
               </div>
 
@@ -482,16 +547,30 @@ export function PerformanceEasternView({ data }: PerformanceEasternViewProps) {
                 {currentSummaryList
                   .filter((s) => !s.segmen.toUpperCase().includes("TOTAL"))
                   .map((row) => {
-                    const m = selectedPeriod === "CURRENT" ? row.currentMonth : row.prevMonth;
+                    const m = row.currentMonth;
                     const c = SEGMEN_COLORS[row.segmen.toUpperCase()] || {
                       text: "text-foreground",
                       bg: "bg-zinc-500/10",
                       border: "border-zinc-500/20",
                     };
+                    const isSelected =
+                      selectedSegmen === row.segmen.toUpperCase() ||
+                      (selectedSegmen === "EBIS" && row.segmen.toUpperCase() === "ENTERPRISE");
+
                     return (
-                      <div
+                      <button
                         key={row.segmen}
-                        className="flex items-center justify-between px-2.5 py-1 rounded-lg bg-[var(--surface-hover)] border border-[var(--border)] text-xs"
+                        onClick={() => {
+                          const normalized = row.segmen.toUpperCase() === "ENTERPRISE" ? "EBIS" : row.segmen.toUpperCase();
+                          setSelectedSegmen(selectedSegmen === normalized ? "ALL" : normalized);
+                        }}
+                        className={cn(
+                          "w-full flex items-center justify-between px-2.5 py-1 rounded-lg border text-xs transition-all text-left cursor-pointer",
+                          isSelected
+                            ? "bg-accent-blue/15 border-accent-blue shadow-sm ring-1 ring-accent-blue/30"
+                            : "bg-[var(--surface-hover)] border-[var(--border)] hover:bg-[var(--surface)]"
+                        )}
+                        title={`Klik untuk memfilter segmen ${row.segmen}`}
                       >
                         <span className={cn("font-bold text-[11px]", c.text)}>{row.segmen}</span>
                         <div className="flex items-center gap-2">
@@ -500,7 +579,7 @@ export function PerformanceEasternView({ data }: PerformanceEasternViewProps) {
                           </span>
                           <span className="font-extrabold text-foreground tabular-nums">{m.percent}</span>
                         </div>
-                      </div>
+                      </button>
                     );
                   })}
               </div>
@@ -515,13 +594,15 @@ export function PerformanceEasternView({ data }: PerformanceEasternViewProps) {
               <div>
                 <span className="text-[10px] font-bold text-amber-400 uppercase tracking-wider flex items-center gap-1.5">
                   <Trophy className="w-3.5 h-3.5 text-amber-400" />
-                  Best District
+                  Best District {selectedSegmen !== "ALL" ? `(${selectedSegmen})` : ""}
                 </span>
                 <h3 className="text-base font-bold text-foreground mt-0.5">
                   Top 3 District Racing Podium
                 </h3>
                 <p className="text-xs text-foreground-muted mt-0.5">
-                  Berdasarkan persentase capaian 50 KPI Racing
+                  {selectedSegmen === "ALL"
+                    ? "Berdasarkan persentase capaian 50 KPI Racing"
+                    : `Berdasarkan persentase capaian segmen ${selectedSegmen}`}
                 </p>
               </div>
 
@@ -1010,10 +1091,17 @@ export function PerformanceEasternView({ data }: PerformanceEasternViewProps) {
                   border: "border-zinc-500/20",
                 };
 
-                const easternAch = typeof ind.eastern.ach === "number" ? ind.eastern.ach : parseFloat(String(ind.eastern.ach || 0));
-                const bogorAch = typeof ind.bogor.ach === "number" ? ind.bogor.ach : parseFloat(String(ind.bogor.ach || 0));
-                const bekasiAch = typeof ind.bekasi.ach === "number" ? ind.bekasi.ach : parseFloat(String(ind.bekasi.ach || 0));
-                const karawangAch = typeof ind.karawang.ach === "number" ? ind.karawang.ach : parseFloat(String(ind.karawang.ach || 0));
+                const weekMetrics = ind.weeks?.[selectedPeriod];
+                const eastern = weekMetrics?.eastern || ind.eastern;
+                const bogor = weekMetrics?.bogor || ind.bogor;
+                const bekasi = weekMetrics?.bekasi || ind.bekasi;
+                const karawang = weekMetrics?.karawang || ind.karawang;
+                const targetVal = weekMetrics?.target ?? ind.target;
+
+                const easternAch = typeof eastern.ach === "number" ? eastern.ach : parseFloat(String(eastern.ach || 0));
+                const bogorAch = typeof bogor.ach === "number" ? bogor.ach : parseFloat(String(bogor.ach || 0));
+                const bekasiAch = typeof bekasi.ach === "number" ? bekasi.ach : parseFloat(String(bekasi.ach || 0));
+                const karawangAch = typeof karawang.ach === "number" ? karawang.ach : parseFloat(String(karawang.ach || 0));
 
                 return (
                   <tr key={`ind-${ind.no}-${idx}`} className="hover:bg-[var(--surface-hover)] transition-colors">
@@ -1047,7 +1135,7 @@ export function PerformanceEasternView({ data }: PerformanceEasternViewProps) {
                       )}
                     </td>
                     <td className="px-3 py-3 text-right font-mono text-foreground whitespace-nowrap">
-                      {ind.target ?? "-"}
+                      {targetVal ?? "-"}
                     </td>
 
                     {/* Eastern */}
@@ -1058,7 +1146,7 @@ export function PerformanceEasternView({ data }: PerformanceEasternViewProps) {
                           !isNaN(easternAch) && easternAch >= 100 ? "text-emerald-400" : "text-rose-400"
                         )}
                       >
-                        {ind.eastern.ach !== null ? `${ind.eastern.ach}%` : "-"}
+                        {eastern.ach !== null ? `${eastern.ach}%` : "-"}
                       </span>
                     </td>
 
@@ -1075,7 +1163,7 @@ export function PerformanceEasternView({ data }: PerformanceEasternViewProps) {
                           !isNaN(bogorAch) && bogorAch >= 100 ? "text-emerald-400" : "text-rose-400"
                         )}
                       >
-                        {ind.bogor.ach !== null ? `${ind.bogor.ach}%` : "-"}
+                        {bogor.ach !== null ? `${bogor.ach}%` : "-"}
                       </span>
                     </td>
 
@@ -1092,7 +1180,7 @@ export function PerformanceEasternView({ data }: PerformanceEasternViewProps) {
                           !isNaN(bekasiAch) && bekasiAch >= 100 ? "text-emerald-400" : "text-rose-400"
                         )}
                       >
-                        {ind.bekasi.ach !== null ? `${ind.bekasi.ach}%` : "-"}
+                        {bekasi.ach !== null ? `${bekasi.ach}%` : "-"}
                       </span>
                     </td>
 
@@ -1109,7 +1197,7 @@ export function PerformanceEasternView({ data }: PerformanceEasternViewProps) {
                           !isNaN(karawangAch) && karawangAch >= 100 ? "text-emerald-400" : "text-rose-400"
                         )}
                       >
-                        {ind.karawang.ach !== null ? `${ind.karawang.ach}%` : "-"}
+                        {karawang.ach !== null ? `${karawang.ach}%` : "-"}
                       </span>
                     </td>
                   </tr>
