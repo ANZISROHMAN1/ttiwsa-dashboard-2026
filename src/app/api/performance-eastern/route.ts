@@ -14,7 +14,7 @@ export async function GET(request: Request) {
   try {
     const url = new URL(request.url);
     const refresh = url.searchParams.get("refresh") === "true";
-    const cacheKey = "performance_eastern_data_v2";
+    const cacheKey = "performance_eastern_data_v3";
 
     if (!refresh) {
       // 1. Try Redis

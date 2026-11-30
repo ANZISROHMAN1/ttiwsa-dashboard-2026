@@ -464,10 +464,10 @@ export function PerformanceEasternView({ data }: PerformanceEasternViewProps) {
               ) : (
                 <>
                   <option value="CURRENT" className="bg-[var(--surface)] text-foreground">
-                    {data.periods.currentPeriod || "W4 OKTOBER 2026"}
+                    {data.periods.currentPeriod || "W4 NOVEMBER 2026"}
                   </option>
                   <option value="PREV" className="bg-[var(--surface)] text-foreground">
-                    {data.periods.prevPeriod || "FM SEPTEMBER 2026"}
+                    {data.periods.prevPeriod || "FM OKTOBER 2026"}
                   </option>
                 </>
               )}

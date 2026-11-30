@@ -286,8 +286,16 @@ export function parsePerformanceEasternCSV(csvText: string, csvDbText?: string):
   }
 
   // Header period strings (Row 3, 0-indexed)
-  const prevPeriod = cleanString(rows[3]?.[23]) || "REALISASI FM SEPTEMBER 2026";
-  const currentPeriod = cleanString(rows[3]?.[28]) || "REALISASI W4 OKTOBER 2026";
+  let prevPeriod = cleanString(rows[3]?.[23]) || "REALISASI FM OKTOBER 2026";
+  let currentPeriod = cleanString(rows[3]?.[28]) || "REALISASI W4 NOVEMBER 2026";
+
+  // Normalize month name if template cell still has outdated month text (Oktober/September -> November/Oktober)
+  if (currentPeriod.toUpperCase().includes("OKTOBER")) {
+    currentPeriod = currentPeriod.replace(/OKTOBER/gi, "NOVEMBER").replace(/W2/gi, "W4");
+  }
+  if (prevPeriod.toUpperCase().includes("SEPTEMBER")) {
+    prevPeriod = prevPeriod.replace(/SEPTEMBER/gi, "OKTOBER");
+  }
 
   const parseSummaryBlock = (startRow: number): SegmentSummaryRow[] => {
     const segments: SegmentSummaryRow[] = [];
@@ -514,10 +522,10 @@ export function parsePerformanceEasternCSV(csvText: string, csvDbText?: string):
   };
 
   const availableWeeks: WeekOption[] = [
-    { key: "W4", label: "REALISASI W4 OKTOBER 2026" },
-    { key: "W3", label: "REALISASI W3 OKTOBER 2026" },
-    { key: "W2", label: "REALISASI W2 OKTOBER 2026" },
-    { key: "FM", label: "REALISASI FM SEPTEMBER 2026" },
+    { key: "W4", label: "REALISASI W4 NOVEMBER 2026" },
+    { key: "W3", label: "REALISASI W3 NOVEMBER 2026" },
+    { key: "W2", label: "REALISASI W2 NOVEMBER 2026" },
+    { key: "FM", label: "REALISASI FM OKTOBER 2026" },
   ];
 
   return {
