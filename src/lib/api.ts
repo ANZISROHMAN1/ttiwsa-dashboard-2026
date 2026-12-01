@@ -22,16 +22,16 @@ const FEED_TTL_MS = 120 * 1000;
 async function fetchWithTimeout(
   url: string,
   externalSignal?: AbortSignal,
-  timeoutMs: number = 15000
+  timeoutMs: number = 30000
 ): Promise<Response> {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const timer = setTimeout(() => controller.abort(new Error("Upstream fetch timeout")), timeoutMs);
 
-  const onExternalAbort = () => controller.abort();
+  const onExternalAbort = () => controller.abort(externalSignal?.reason);
   if (externalSignal) {
     if (externalSignal.aborted) {
       clearTimeout(timer);
-      controller.abort();
+      controller.abort(externalSignal.reason);
     } else {
       externalSignal.addEventListener("abort", onExternalAbort, { once: true });
     }
@@ -47,7 +47,12 @@ async function fetchWithTimeout(
   }
 }
 
-async function getFeedData<T>(key: string, fetcher: () => Promise<T>, forceRefresh: boolean): Promise<T> {
+async function getFeedData<T>(
+  key: string,
+  fetcher: () => Promise<T>,
+  forceRefresh: boolean,
+  fallbackValue?: T
+): Promise<T> {
   const memCached = memoryCacheFeed.get(key);
   if (!forceRefresh) {
     if (memCached && Date.now() - memCached.timestamp < FEED_TTL_MS) {
@@ -69,6 +74,10 @@ async function getFeedData<T>(key: string, fetcher: () => Promise<T>, forceRefre
     if (memCached) {
       console.warn(`Feed ${key} failed, serving stale memory cache:`, err);
       return memCached.data as T;
+    }
+    if (fallbackValue !== undefined) {
+      console.warn(`Feed ${key} failed with no cache, using fallback:`, err);
+      return fallbackValue;
     }
     throw err;
   }
@@ -139,25 +148,20 @@ export async function fetchDashboardData(
         : getFeedData<SaldoPspiTicket[]>(
             "feed_saldo_pspi",
             async () => {
-              const res = await fetchWithTimeout(SALDO_PSPI_API_URL, signal);
-              if (!res.ok) {
-                console.error(`Saldo API returned ${res.status}: ${res.statusText}`);
-                return [];
-              }
+              const res = await fetchWithTimeout(SALDO_PSPI_API_URL, signal, 25000);
+              if (!res.ok) throw new Error(`Saldo API returned ${res.status}: ${res.statusText}`);
               return res.json();
             },
-            refreshPspi
+            refreshPspi,
+            []
           ),
       basic
         ? Promise.resolve([])
         : getFeedData<UnspecTicket[]>(
             "feed_unspec_v2",
             async () => {
-              const res = await fetchWithTimeout(UNSPEC_API_URL, signal);
-              if (!res.ok) {
-                console.error(`Unspec API returned ${res.status}: ${res.statusText}`);
-                return [];
-              }
+              const res = await fetchWithTimeout(UNSPEC_API_URL, signal, 25000);
+              if (!res.ok) throw new Error(`Unspec API returned ${res.status}: ${res.statusText}`);
               const rawUnspec: any[] = await res.json();
               if (!Array.isArray(rawUnspec)) return [];
               return rawUnspec.map((item) => ({
@@ -168,41 +172,44 @@ export async function fetchDashboardData(
                 last_status_ukur: item?.last_status_ukur ?? "",
               }));
             },
-            refreshUnspec
+            refreshUnspec,
+            []
           ),
       basic
         ? Promise.resolve([])
         : getFeedData<any[]>(
             "feed_evidence",
             async () => {
-              const res = await fetchWithTimeout(EVIDENCE_API_URL, signal);
-              if (!res.ok) {
-                console.error(`Evidence API returned ${res.status}: ${res.statusText}`);
-                return [];
-              }
+              const res = await fetchWithTimeout(EVIDENCE_API_URL, signal, 25000);
+              if (!res.ok) throw new Error(`Evidence API returned ${res.status}: ${res.statusText}`);
               return res.json();
             },
-            refreshRegular
+            refreshRegular,
+            []
           ),
       basic
         ? Promise.resolve([])
         : getFeedData<any>(
             "feed_report_ih",
             async () => {
-              const res = await fetchWithTimeout(REPORT_IH_EASTERN_API_URL, signal);
-              return res.ok ? res.json() : [];
+              const res = await fetchWithTimeout(REPORT_IH_EASTERN_API_URL, signal, 25000);
+              if (!res.ok) throw new Error(`Report IH API returned ${res.status}`);
+              return res.json();
             },
-            refreshRegular
+            refreshRegular,
+            []
           ),
       basic
         ? Promise.resolve([])
         : getFeedData<any>(
             "feed_report_ib",
             async () => {
-              const res = await fetchWithTimeout(EBIS_API_URL, signal);
-              return res.ok ? res.json() : [];
+              const res = await fetchWithTimeout(EBIS_API_URL, signal, 25000);
+              if (!res.ok) throw new Error(`Report IB API returned ${res.status}`);
+              return res.json();
             },
-            refreshRegular
+            refreshRegular,
+            []
           ),
       basic
         ? Promise.resolve([])
@@ -210,10 +217,12 @@ export async function fetchDashboardData(
             "feed_report_ib_ass",
             async () => {
               if (!REPORT_EBIS_ASSURANCE_API_URL) return [];
-              const res = await fetchWithTimeout(REPORT_EBIS_ASSURANCE_API_URL, signal);
-              return res.ok ? res.json() : [];
+              const res = await fetchWithTimeout(REPORT_EBIS_ASSURANCE_API_URL, signal, 25000);
+              if (!res.ok) throw new Error(`Report IB Ass API returned ${res.status}`);
+              return res.json();
             },
-            refreshRegular
+            refreshRegular,
+            []
           ),
     ]);
 

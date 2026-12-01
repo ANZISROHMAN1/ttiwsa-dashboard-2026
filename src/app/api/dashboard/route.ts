@@ -4,6 +4,7 @@ import { getCachedData, setCachedData } from "@/lib/redisCache";
 import type { DashboardData } from "@/types/dashboard";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 // In-memory fallback cache (120s TTL)
 interface CacheEntry {
@@ -81,7 +82,7 @@ export async function GET(request: Request) {
       },
     });
   } catch (error) {
-    if (error instanceof DOMException && error.name === "AbortError") {
+    if (error instanceof DOMException && error.name === "AbortError" && request.signal.aborted) {
       return NextResponse.json({ error: "Request aborted" }, { status: 499 });
     }
     console.error("Dashboard API Error:", error);
