@@ -40,9 +40,12 @@ export function useReportIHEastern(): UseReportIHEasternReturn {
     "/api/report-ih-eastern",
     fetcher,
     {
-      refreshInterval: 120000,
+      refreshInterval: 300000,
       revalidateOnFocus: false,
-      dedupingInterval: 30000,
+      dedupingInterval: 60000,
+      keepPreviousData: true,
+      errorRetryCount: 2,
+      errorRetryInterval: 5000,
     }
   );
 

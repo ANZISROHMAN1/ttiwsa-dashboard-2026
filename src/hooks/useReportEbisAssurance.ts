@@ -28,8 +28,12 @@ export function useReportEbisAssurance(): UseReportEbisAssuranceReturn {
     "/api/report-ebis-assurance",
     fetcher,
     {
-      refreshInterval: 60000,
-      revalidateOnFocus: true,
+      refreshInterval: 300000,
+      revalidateOnFocus: false,
+      dedupingInterval: 60000,
+      keepPreviousData: true,
+      errorRetryCount: 2,
+      errorRetryInterval: 5000,
     }
   );
 

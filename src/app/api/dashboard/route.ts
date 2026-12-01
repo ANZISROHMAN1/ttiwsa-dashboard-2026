@@ -26,7 +26,7 @@ export async function GET(request: Request) {
       (refreshTargetRaw as "regular" | "pspi" | "unspec" | "all" | null) ||
       (refresh ? "all" : undefined);
 
-    const cacheKey = `dashboard_data_basic_${basic}`;
+    const cacheKey = `dashboard_data_v2_basic_${basic}`;
 
     // 1. If not forcing a refresh, check Redis or In-Memory Cache
     if (!refresh && !refreshTarget) {
@@ -89,7 +89,7 @@ export async function GET(request: Request) {
     // If an error occurred but we have stale in-memory cache, return stale instead of failing!
     const url = new URL(request.url);
     const basic = url.searchParams.get("basic") === "true";
-    const cacheKey = `dashboard_data_basic_${basic}`;
+    const cacheKey = `dashboard_data_v2_basic_${basic}`;
     const stale = memoryCache[cacheKey];
     if (stale) {
       console.warn("Serving stale dashboard memory cache due to fetch error");

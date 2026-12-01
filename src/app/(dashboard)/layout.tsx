@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { usePathname } from "next/navigation";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { Header } from "@/components/layout/Header";
@@ -51,7 +51,15 @@ export default function DashboardLayout({
     pathname?.startsWith("/submit/ps-pi") ||
     pathname?.startsWith("/submit/unspec");
 
-  const dashboardData = useDashboardData();
+  // Skip fetching the heavy /api/dashboard payload on independent pages
+  const dashboardData = useDashboardData(false, !isIndependentPage);
+  const [independentLastUpdated, setIndependentLastUpdated] = useState<Date | null>(null);
+
+  useEffect(() => {
+    if (isIndependentPage) {
+      setIndependentLastUpdated(new Date());
+    }
+  }, [isIndependentPage, pathname]);
 
   const handleMenuToggle = useCallback(() => {
     setMobileNavOpen((prev) => !prev);
@@ -62,11 +70,15 @@ export default function DashboardLayout({
   }, []);
 
   const handleGlobalRefresh = useCallback(() => {
-    // 1. Refetch the main dashboard data
-    dashboardData.refetch();
-    // 2. Dispatch a global event so other pages (like Kawal 65 PI) can listen and refetch their own hooks
+    // 1. Refetch main dashboard data only when on a dashboard-backed page
+    if (!isIndependentPage) {
+      dashboardData.refetch();
+    } else {
+      setIndependentLastUpdated(new Date());
+    }
+    // 2. Dispatch a global event so independent pages can listen and refetch their own hooks
     window.dispatchEvent(new CustomEvent('global-refresh'));
-  }, [dashboardData]);
+  }, [dashboardData, isIndependentPage]);
 
   const sidebarWidth = isDesktop
     ? sidebarCollapsed
@@ -91,8 +103,8 @@ export default function DashboardLayout({
         style={{ marginLeft: sidebarWidth }}
       >
         <Header
-          lastUpdated={dashboardData.lastUpdated}
-          isLoading={dashboardData.isLoading || dashboardData.isRefetching}
+          lastUpdated={isIndependentPage ? independentLastUpdated : dashboardData.lastUpdated}
+          isLoading={!isIndependentPage && (dashboardData.isLoading || dashboardData.isRefetching)}
           onRefresh={handleGlobalRefresh}
           onMenuToggle={handleMenuToggle}
         />

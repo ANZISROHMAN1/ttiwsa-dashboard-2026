@@ -17,24 +17,92 @@ export class ApiError extends Error {
 // ─── Feed Level Caching Helper ─────────────────────────────────────────────
 
 const memoryCacheFeed = new Map<string, { data: any; timestamp: number }>();
-const FEED_TTL_MS = 60 * 1000;
+const FEED_TTL_MS = 120 * 1000;
 
-async function getFeedData<T>(key: string, fetcher: () => Promise<T>, forceRefresh: boolean): Promise<T> {
-  if (!forceRefresh) {
-    const redisCached = await getCachedData<T>(key);
-    if (redisCached !== null) {
-      return redisCached;
-    }
-    const memCached = memoryCacheFeed.get(key);
-    if (memCached && Date.now() - memCached.timestamp < FEED_TTL_MS) {
-      return memCached.data as T;
+async function fetchWithTimeout(
+  url: string,
+  externalSignal?: AbortSignal,
+  timeoutMs: number = 15000
+): Promise<Response> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+
+  const onExternalAbort = () => controller.abort();
+  if (externalSignal) {
+    if (externalSignal.aborted) {
+      clearTimeout(timer);
+      controller.abort();
+    } else {
+      externalSignal.addEventListener("abort", onExternalAbort, { once: true });
     }
   }
 
-  const fresh = await fetcher();
-  memoryCacheFeed.set(key, { data: fresh, timestamp: Date.now() });
-  await setCachedData(key, fresh, 60);
-  return fresh;
+  try {
+    return await fetch(url, { signal: controller.signal, next: { revalidate: 0 } });
+  } finally {
+    clearTimeout(timer);
+    if (externalSignal) {
+      externalSignal.removeEventListener("abort", onExternalAbort);
+    }
+  }
+}
+
+async function getFeedData<T>(key: string, fetcher: () => Promise<T>, forceRefresh: boolean): Promise<T> {
+  const memCached = memoryCacheFeed.get(key);
+  if (!forceRefresh) {
+    if (memCached && Date.now() - memCached.timestamp < FEED_TTL_MS) {
+      return memCached.data as T;
+    }
+    const redisCached = await getCachedData<T>(key);
+    if (redisCached !== null) {
+      memoryCacheFeed.set(key, { data: redisCached, timestamp: Date.now() });
+      return redisCached;
+    }
+  }
+
+  try {
+    const fresh = await fetcher();
+    memoryCacheFeed.set(key, { data: fresh, timestamp: Date.now() });
+    await setCachedData(key, fresh, 120);
+    return fresh;
+  } catch (err) {
+    if (memCached) {
+      console.warn(`Feed ${key} failed, serving stale memory cache:`, err);
+      return memCached.data as T;
+    }
+    throw err;
+  }
+}
+
+function compactTicket<T extends TTITicket | FFGTicket>(ticket: T): T {
+  const out: Record<string, any> = {
+    SA: ticket.SA,
+    STO: ticket.STO,
+    SC: ticket.SC,
+    STATUS: ticket.STATUS,
+    SYMTOM: ticket.SYMTOM,
+    NULL_GDOC: ticket.NULL_GDOC,
+    REASON: ticket.REASON,
+    EVIDENT: ticket.EVIDENT,
+  };
+  if (ticket.DURASI !== undefined && ticket.DURASI !== null && ticket.DURASI !== "") {
+    out.DURASI = ticket.DURASI;
+  }
+  if (ticket.kpi) out.kpi = ticket.kpi;
+  if (ticket.EVIDENT2) out.EVIDENT2 = ticket.EVIDENT2;
+  if (ticket.EVIDENT3) out.EVIDENT3 = ticket.EVIDENT3;
+  if (ticket.EVIDENT4) out.EVIDENT4 = ticket.EVIDENT4;
+  if (ticket.EVIDENT5) out.EVIDENT5 = ticket.EVIDENT5;
+  if (ticket.EVIDENT6) out.EVIDENT6 = ticket.EVIDENT6;
+  if (ticket.EVIDENT7) out.EVIDENT7 = ticket.EVIDENT7;
+  if (ticket.NAMA_TEKNISI) out.NAMA_TEKNISI = ticket.NAMA_TEKNISI;
+  if (ticket.NIK_TEKNISI) out.NIK_TEKNISI = ticket.NIK_TEKNISI;
+  if (ticket.MITRA) out.MITRA = ticket.MITRA;
+  if (ticket.TIMESTAMP) out.TIMESTAMP = ticket.TIMESTAMP;
+  if (ticket.ITEM_NOT_COMPLY) out.ITEM_NOT_COMPLY = ticket.ITEM_NOT_COMPLY;
+  if (ticket.ORDER_TYPE) out.ORDER_TYPE = ticket.ORDER_TYPE;
+  if (ticket.isUpdated) out.isUpdated = true;
+  return out as T;
 }
 
 // ─── Fetch Dashboard Data ───────────────────────────────────────────────────
@@ -60,7 +128,7 @@ export async function fetchDashboardData(
       getFeedData(
         "feed_raw_ttiwsa",
         async () => {
-          const res = await fetch(API_BASE_URL, { signal, next: { revalidate: 0 } });
+          const res = await fetchWithTimeout(API_BASE_URL, signal);
           if (!res.ok) throw new ApiError(`API returned ${res.status}: ${res.statusText}`, res.status);
           return res.json();
         },
@@ -71,7 +139,7 @@ export async function fetchDashboardData(
         : getFeedData<SaldoPspiTicket[]>(
             "feed_saldo_pspi",
             async () => {
-              const res = await fetch(SALDO_PSPI_API_URL, { signal, next: { revalidate: 0 } });
+              const res = await fetchWithTimeout(SALDO_PSPI_API_URL, signal);
               if (!res.ok) {
                 console.error(`Saldo API returned ${res.status}: ${res.statusText}`);
                 return [];
@@ -83,14 +151,22 @@ export async function fetchDashboardData(
       basic
         ? Promise.resolve([])
         : getFeedData<UnspecTicket[]>(
-            "feed_unspec",
+            "feed_unspec_v2",
             async () => {
-              const res = await fetch(UNSPEC_API_URL, { signal, next: { revalidate: 0 } });
+              const res = await fetchWithTimeout(UNSPEC_API_URL, signal);
               if (!res.ok) {
                 console.error(`Unspec API returned ${res.status}: ${res.statusText}`);
                 return [];
               }
-              return res.json();
+              const rawUnspec: any[] = await res.json();
+              if (!Array.isArray(rawUnspec)) return [];
+              return rawUnspec.map((item) => ({
+                SA: item?.SA ?? "",
+                sto: item?.sto ?? "",
+                nd_speedy: item?.nd_speedy ?? "",
+                sc_orderid: item?.sc_orderid ?? "",
+                last_status_ukur: item?.last_status_ukur ?? "",
+              }));
             },
             refreshUnspec
           ),
@@ -99,7 +175,7 @@ export async function fetchDashboardData(
         : getFeedData<any[]>(
             "feed_evidence",
             async () => {
-              const res = await fetch(EVIDENCE_API_URL, { signal, next: { revalidate: 0 } });
+              const res = await fetchWithTimeout(EVIDENCE_API_URL, signal);
               if (!res.ok) {
                 console.error(`Evidence API returned ${res.status}: ${res.statusText}`);
                 return [];
@@ -113,7 +189,7 @@ export async function fetchDashboardData(
         : getFeedData<any>(
             "feed_report_ih",
             async () => {
-              const res = await fetch(REPORT_IH_EASTERN_API_URL, { signal, next: { revalidate: 0 } });
+              const res = await fetchWithTimeout(REPORT_IH_EASTERN_API_URL, signal);
               return res.ok ? res.json() : [];
             },
             refreshRegular
@@ -123,7 +199,7 @@ export async function fetchDashboardData(
         : getFeedData<any>(
             "feed_report_ib",
             async () => {
-              const res = await fetch(EBIS_API_URL, { signal, next: { revalidate: 0 } });
+              const res = await fetchWithTimeout(EBIS_API_URL, signal);
               return res.ok ? res.json() : [];
             },
             refreshRegular
@@ -134,7 +210,7 @@ export async function fetchDashboardData(
             "feed_report_ib_ass",
             async () => {
               if (!REPORT_EBIS_ASSURANCE_API_URL) return [];
-              const res = await fetch(REPORT_EBIS_ASSURANCE_API_URL, { signal, next: { revalidate: 0 } });
+              const res = await fetchWithTimeout(REPORT_EBIS_ASSURANCE_API_URL, signal);
               return res.ok ? res.json() : [];
             },
             refreshRegular
@@ -590,8 +666,8 @@ export async function fetchDashboardData(
     const branchBogor = generateSimulations("", "BOGOR");
     const branchBogorIncludeBanten = generateSimulations("", "BOGOR (Include Banten)");
 
-    const ttiTickets = internalTti as TTITicket[];
-    const ffgTickets = internalFfg as FFGTicket[];
+    const ttiTickets = internalTti.map((t) => compactTicket(t as TTITicket));
+    const ffgTickets = internalFfg.map((t) => compactTicket(t as FFGTicket));
 
     return {
       summary,

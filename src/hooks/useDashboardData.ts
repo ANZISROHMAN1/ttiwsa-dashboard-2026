@@ -42,17 +42,23 @@ export async function refreshTargetApi(target: "regular" | "pspi" | "unspec" | "
  * Custom hook for fetching and auto-refreshing dashboard data.
  * Utilizes SWR for caching and background polling.
  */
-export function useDashboardData(basic: boolean = false): UseDashboardDataReturn {
+export function useDashboardData(
+  basic: boolean = false,
+  enabled: boolean = true
+): UseDashboardDataReturn {
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
   const [isRefetching, setIsRefetching] = useState(false);
 
   const { data, error, isLoading, mutate } = useSWR<DashboardData>(
-    `/api/dashboard?basic=${basic}`,
+    enabled ? `/api/dashboard?basic=${basic}` : null,
     fetcher,
     {
-      refreshInterval: 120000,
+      refreshInterval: 300000,
       revalidateOnFocus: false,
-      dedupingInterval: 30000,
+      dedupingInterval: 60000,
+      keepPreviousData: true,
+      errorRetryCount: 2,
+      errorRetryInterval: 5000,
     }
   );
 
@@ -63,6 +69,7 @@ export function useDashboardData(basic: boolean = false): UseDashboardDataReturn
   }, [data]);
 
   const refetch = useCallback(async () => {
+    if (!enabled) return;
     setIsRefetching(true);
     try {
       const freshData = await fetcher(`/api/dashboard?basic=${basic}&refresh=true`);
@@ -72,7 +79,7 @@ export function useDashboardData(basic: boolean = false): UseDashboardDataReturn
     } finally {
       setIsRefetching(false);
     }
-  }, [basic, mutate]);
+  }, [basic, enabled, mutate]);
 
   const refetchTarget = useCallback(
     async (target: "regular" | "pspi" | "unspec" | "all") => {
