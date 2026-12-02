@@ -1377,15 +1377,25 @@ export function PerformanceEasternLeaderboardView({ data }: PerformanceEasternLe
             <div className="overflow-x-auto rounded-xl border border-[var(--border)]">
               <table className="w-full text-left text-xs border-collapse">
                 <thead>
-                  <tr className="bg-[var(--surface-hover)] text-foreground-muted border-b border-[var(--border)]">
-                    <th className="px-3 py-3 font-semibold text-center w-14" title="Nomor Urut & No Master KPI (#)">NO</th>
-                    <th className="px-4 py-3 font-semibold min-w-[220px]">INDIKATOR</th>
-                    <th className="px-3 py-3 font-semibold text-center">SEGMEN</th>
-                    <th className="px-3 py-3 font-semibold text-center">TARGET</th>
-                    <th className="px-3 py-3 font-semibold text-center border-l border-[var(--border)]">EASTERN</th>
-                    <th className="px-3 py-3 font-semibold text-center text-emerald-400 border-l border-[var(--border)]">BOGOR</th>
-                    <th className="px-3 py-3 font-semibold text-center text-blue-400 border-l border-[var(--border)]">BEKASI</th>
-                    <th className="px-3 py-3 font-semibold text-center text-purple-400 border-l border-[var(--border)]">KARAWANG</th>
+                  <tr className="bg-[var(--surface-hover)] text-foreground-muted border-b border-[var(--border)]/70">
+                    <th rowSpan={2} className="px-3 py-2.5 font-semibold text-center w-14 align-middle" title="Nomor Urut & No Master KPI (#)">NO</th>
+                    <th rowSpan={2} className="px-4 py-2.5 font-semibold min-w-[220px] align-middle">INDIKATOR</th>
+                    <th rowSpan={2} className="px-3 py-2.5 font-semibold text-center align-middle">SEGMEN</th>
+                    <th rowSpan={2} className="px-3 py-2.5 font-semibold text-center align-middle">TARGET</th>
+                    <th colSpan={2} className="px-3 py-2 font-semibold text-center border-l border-[var(--border)]">EASTERN</th>
+                    <th colSpan={2} className="px-3 py-2 font-semibold text-center text-emerald-400 border-l border-[var(--border)]">BOGOR</th>
+                    <th colSpan={2} className="px-3 py-2 font-semibold text-center text-blue-400 border-l border-[var(--border)]">BEKASI</th>
+                    <th colSpan={2} className="px-3 py-2 font-semibold text-center text-purple-400 border-l border-[var(--border)]">KARAWANG</th>
+                  </tr>
+                  <tr className="bg-[var(--surface-hover)] text-[10px] uppercase tracking-wider text-foreground-muted border-b border-[var(--border)]">
+                    <th className="px-2.5 py-1.5 font-semibold text-center border-l border-[var(--border)]">Real</th>
+                    <th className="px-2.5 py-1.5 font-semibold text-center">Ach</th>
+                    <th className="px-2.5 py-1.5 font-semibold text-center border-l border-[var(--border)]">Real</th>
+                    <th className="px-2.5 py-1.5 font-semibold text-center">Ach</th>
+                    <th className="px-2.5 py-1.5 font-semibold text-center border-l border-[var(--border)]">Real</th>
+                    <th className="px-2.5 py-1.5 font-semibold text-center">Ach</th>
+                    <th className="px-2.5 py-1.5 font-semibold text-center border-l border-[var(--border)]">Real</th>
+                    <th className="px-2.5 py-1.5 font-semibold text-center">Ach</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[var(--border)]">
@@ -1394,6 +1404,23 @@ export function PerformanceEasternLeaderboardView({ data }: PerformanceEasternLe
                       bg: "bg-zinc-500/10",
                       text: "text-zinc-400",
                       border: "border-zinc-500/20",
+                    };
+
+                    const fmtAch = (val: number | string | null | undefined) => {
+                      if (val === null || val === undefined || val === "") return "-";
+                      if (typeof val === "number") return `${val}%`;
+                      const s = String(val).trim();
+                      if (!s) return "-";
+                      if (s.endsWith("%")) return s;
+                      const n = parseFloat(s.replace(",", "."));
+                      return !isNaN(n) && /^-?\d+([.,]\d+)?$/.test(s) ? `${s}%` : s;
+                    };
+
+                    const achCls = (val: number | string | null | undefined) => {
+                      if (val === null || val === undefined || val === "") return "text-foreground-muted";
+                      const n = typeof val === "number" ? val : parseFloat(String(val).replace("%", "").replace(",", "."));
+                      if (isNaN(n)) return "text-foreground-muted";
+                      return n >= 100 ? "text-emerald-500 dark:text-emerald-400" : "text-rose-500 dark:text-rose-400";
                     };
 
                     return (
@@ -1422,17 +1449,29 @@ export function PerformanceEasternLeaderboardView({ data }: PerformanceEasternLe
                         <td className="px-3 py-2.5 text-center font-bold text-foreground tabular-nums">
                           {ind.target ?? "-"}
                         </td>
-                        <td className="px-3 py-2.5 text-center font-bold text-emerald-400 border-l border-[var(--border)] tabular-nums">
+                        <td className="px-2.5 py-2.5 text-center font-mono text-foreground border-l border-[var(--border)] tabular-nums">
                           {ind.eastern.real ?? "-"}
                         </td>
-                        <td className="px-3 py-2.5 text-center font-bold text-foreground border-l border-[var(--border)] tabular-nums">
+                        <td className={cn("px-2.5 py-2.5 text-center font-bold tabular-nums", achCls(ind.eastern.ach))}>
+                          {fmtAch(ind.eastern.ach)}
+                        </td>
+                        <td className="px-2.5 py-2.5 text-center font-mono text-foreground-muted border-l border-[var(--border)] tabular-nums">
                           {ind.bogor.real ?? "-"}
                         </td>
-                        <td className="px-3 py-2.5 text-center font-bold text-foreground border-l border-[var(--border)] tabular-nums">
+                        <td className={cn("px-2.5 py-2.5 text-center font-semibold tabular-nums", achCls(ind.bogor.ach))}>
+                          {fmtAch(ind.bogor.ach)}
+                        </td>
+                        <td className="px-2.5 py-2.5 text-center font-mono text-foreground-muted border-l border-[var(--border)] tabular-nums">
                           {ind.bekasi.real ?? "-"}
                         </td>
-                        <td className="px-3 py-2.5 text-center font-bold text-foreground border-l border-[var(--border)] tabular-nums">
+                        <td className={cn("px-2.5 py-2.5 text-center font-semibold tabular-nums", achCls(ind.bekasi.ach))}>
+                          {fmtAch(ind.bekasi.ach)}
+                        </td>
+                        <td className="px-2.5 py-2.5 text-center font-mono text-foreground-muted border-l border-[var(--border)] tabular-nums">
                           {ind.karawang.real ?? "-"}
+                        </td>
+                        <td className={cn("px-2.5 py-2.5 text-center font-semibold tabular-nums", achCls(ind.karawang.ach))}>
+                          {fmtAch(ind.karawang.ach)}
                         </td>
                       </tr>
                     );

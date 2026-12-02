@@ -91,6 +91,28 @@ function getStoScore(sto: STOData) {
   return { sto, achieved, thumbsUp };
 }
 
+function formatMetricReal(val: number | string | null | undefined): string {
+  if (val === null || val === undefined || val === "") return "-";
+  return String(val);
+}
+
+function formatMetricAch(val: number | string | null | undefined): string {
+  if (val === null || val === undefined || val === "") return "-";
+  if (typeof val === "number") return `${val}%`;
+  const trimmed = String(val).trim();
+  if (!trimmed) return "-";
+  if (trimmed.endsWith("%")) return trimmed;
+  const num = parseFloat(trimmed.replace(",", "."));
+  return !isNaN(num) && /^-?\d+([.,]\d+)?$/.test(trimmed) ? `${trimmed}%` : trimmed;
+}
+
+function getAchColorClass(val: number | string | null | undefined): string {
+  if (val === null || val === undefined || val === "") return "text-foreground-muted";
+  const num = typeof val === "number" ? val : parseFloat(String(val).replace("%", "").replace(",", "."));
+  if (isNaN(num)) return "text-foreground-muted";
+  return num >= 100 ? "text-emerald-500 dark:text-emerald-400" : "text-rose-500 dark:text-rose-400";
+}
+
 export function PerformanceEasternView({ data }: PerformanceEasternViewProps) {
   const { theme } = useTheme();
   const { data: wisaData } = useReportIHEastern();
@@ -1050,39 +1072,66 @@ export function PerformanceEasternView({ data }: PerformanceEasternViewProps) {
         <div className="overflow-x-auto rounded-xl border border-[var(--border)] max-h-[580px] overflow-y-auto">
           <table className="w-full text-left text-xs border-collapse">
             <thead className="sticky top-0 z-10 bg-[var(--background)]/95 backdrop-blur-md border-b border-[var(--border)]">
-              <tr className="text-foreground-muted">
-                <th className="px-3 py-3 font-semibold text-center w-14" title="Nomor Urut & No Master KPI (#)">NO</th>
-                <th className="px-4 py-3 font-semibold min-w-[260px]">INDIKATOR</th>
-                <th className="px-3 py-3 font-semibold text-center">SEGMEN</th>
-                <th className="px-3 py-3 font-semibold text-center">TIPE</th>
-                <th className="px-3 py-3 font-semibold text-right">TARGET</th>
-                <th className="px-3 py-3 font-semibold text-center bg-accent-blue/10 text-accent-blue">
+              <tr className="text-foreground-muted border-b border-[var(--border)]/70">
+                <th rowSpan={2} className="px-3 py-2.5 font-semibold text-center w-14 align-middle" title="Nomor Urut & No Master KPI (#)">
+                  NO
+                </th>
+                <th rowSpan={2} className="px-4 py-2.5 font-semibold min-w-[240px] align-middle">
+                  INDIKATOR
+                </th>
+                <th rowSpan={2} className="px-3 py-2.5 font-semibold text-center align-middle">
+                  SEGMEN
+                </th>
+                <th rowSpan={2} className="px-3 py-2.5 font-semibold text-center align-middle">
+                  TIPE
+                </th>
+                <th rowSpan={2} className="px-3 py-2.5 font-semibold text-right align-middle border-r border-[var(--border)]">
+                  TARGET
+                </th>
+                <th colSpan={2} className="px-3 py-2 font-bold text-center bg-accent-blue/10 text-accent-blue border-r border-[var(--border)]">
                   EASTERN
                 </th>
                 <th
+                  colSpan={2}
                   className={cn(
-                    "px-3 py-3 font-semibold text-center transition-colors",
+                    "px-3 py-2 font-semibold text-center transition-colors border-r border-[var(--border)]",
                     selectedDistrict === "BOGOR" && "bg-accent-blue/15 text-accent-blue font-bold"
                   )}
                 >
                   BOGOR
                 </th>
                 <th
+                  colSpan={2}
                   className={cn(
-                    "px-3 py-3 font-semibold text-center transition-colors",
+                    "px-3 py-2 font-semibold text-center transition-colors border-r border-[var(--border)]",
                     selectedDistrict === "BEKASI" && "bg-accent-blue/15 text-accent-blue font-bold"
                   )}
                 >
                   BEKASI
                 </th>
                 <th
+                  colSpan={2}
                   className={cn(
-                    "px-3 py-3 font-semibold text-center transition-colors",
+                    "px-3 py-2 font-semibold text-center transition-colors",
                     selectedDistrict === "KARAWANG" && "bg-accent-blue/15 text-accent-blue font-bold"
                   )}
                 >
                   KARAWANG
                 </th>
+              </tr>
+              <tr className="text-[10px] uppercase tracking-wider text-foreground-muted">
+                {/* Eastern sub-headers */}
+                <th className="px-2.5 py-1.5 font-semibold text-center bg-accent-blue/10 text-accent-blue/80">Real</th>
+                <th className="px-2.5 py-1.5 font-semibold text-center bg-accent-blue/10 text-accent-blue border-r border-[var(--border)]">Ach</th>
+                {/* Bogor sub-headers */}
+                <th className={cn("px-2.5 py-1.5 font-semibold text-center", selectedDistrict === "BOGOR" && "bg-accent-blue/15 text-accent-blue/80")}>Real</th>
+                <th className={cn("px-2.5 py-1.5 font-semibold text-center border-r border-[var(--border)]", selectedDistrict === "BOGOR" && "bg-accent-blue/15 text-accent-blue")}>Ach</th>
+                {/* Bekasi sub-headers */}
+                <th className={cn("px-2.5 py-1.5 font-semibold text-center", selectedDistrict === "BEKASI" && "bg-accent-blue/15 text-accent-blue/80")}>Real</th>
+                <th className={cn("px-2.5 py-1.5 font-semibold text-center border-r border-[var(--border)]", selectedDistrict === "BEKASI" && "bg-accent-blue/15 text-accent-blue")}>Ach</th>
+                {/* Karawang sub-headers */}
+                <th className={cn("px-2.5 py-1.5 font-semibold text-center", selectedDistrict === "KARAWANG" && "bg-accent-blue/15 text-accent-blue/80")}>Real</th>
+                <th className={cn("px-2.5 py-1.5 font-semibold text-center", selectedDistrict === "KARAWANG" && "bg-accent-blue/15 text-accent-blue")}>Ach</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--border)]">
@@ -1099,11 +1148,6 @@ export function PerformanceEasternView({ data }: PerformanceEasternViewProps) {
                 const bekasi = weekMetrics?.bekasi || ind.bekasi;
                 const karawang = weekMetrics?.karawang || ind.karawang;
                 const targetVal = weekMetrics?.target ?? ind.target;
-
-                const easternAch = typeof eastern.ach === "number" ? eastern.ach : parseFloat(String(eastern.ach || 0));
-                const bogorAch = typeof bogor.ach === "number" ? bogor.ach : parseFloat(String(bogor.ach || 0));
-                const bekasiAch = typeof bekasi.ach === "number" ? bekasi.ach : parseFloat(String(bekasi.ach || 0));
-                const karawangAch = typeof karawang.ach === "number" ? karawang.ach : parseFloat(String(karawang.ach || 0));
 
                 return (
                   <tr key={`ind-${ind.no}-${idx}`} className="hover:bg-[var(--surface-hover)] transition-colors">
@@ -1141,70 +1185,77 @@ export function PerformanceEasternView({ data }: PerformanceEasternViewProps) {
                         </span>
                       )}
                     </td>
-                    <td className="px-3 py-3 text-right font-mono text-foreground whitespace-nowrap">
+                    <td className="px-3 py-3 text-right font-mono font-semibold text-foreground whitespace-nowrap border-r border-[var(--border)]">
                       {targetVal ?? "-"}
                     </td>
 
-                    {/* Eastern */}
-                    <td className="px-3 py-3 text-center whitespace-nowrap bg-accent-blue/5">
-                      <span
-                        className={cn(
-                          "font-bold tabular-nums",
-                          !isNaN(easternAch) && easternAch >= 100 ? "text-emerald-400" : "text-rose-400"
-                        )}
-                      >
-                        {eastern.ach !== null ? `${eastern.ach}%` : "-"}
+                    {/* Eastern Real & Ach */}
+                    <td className="px-2.5 py-3 text-center whitespace-nowrap bg-accent-blue/5 font-mono text-foreground tabular-nums">
+                      {formatMetricReal(eastern.real)}
+                    </td>
+                    <td className="px-2.5 py-3 text-center whitespace-nowrap bg-accent-blue/5 border-r border-[var(--border)]">
+                      <span className={cn("font-bold tabular-nums", getAchColorClass(eastern.ach))}>
+                        {formatMetricAch(eastern.ach)}
                       </span>
                     </td>
 
-                    {/* Bogor */}
+                    {/* Bogor Real & Ach */}
                     <td
                       className={cn(
-                        "px-3 py-3 text-center whitespace-nowrap",
+                        "px-2.5 py-3 text-center whitespace-nowrap font-mono text-foreground-muted tabular-nums",
+                        selectedDistrict === "BOGOR" && "bg-accent-blue/10 text-foreground"
+                      )}
+                    >
+                      {formatMetricReal(bogor.real)}
+                    </td>
+                    <td
+                      className={cn(
+                        "px-2.5 py-3 text-center whitespace-nowrap border-r border-[var(--border)]",
                         selectedDistrict === "BOGOR" && "bg-accent-blue/10"
                       )}
                     >
-                      <span
-                        className={cn(
-                          "font-semibold tabular-nums",
-                          !isNaN(bogorAch) && bogorAch >= 100 ? "text-emerald-400" : "text-rose-400"
-                        )}
-                      >
-                        {bogor.ach !== null ? `${bogor.ach}%` : "-"}
+                      <span className={cn("font-semibold tabular-nums", getAchColorClass(bogor.ach))}>
+                        {formatMetricAch(bogor.ach)}
                       </span>
                     </td>
 
-                    {/* Bekasi */}
+                    {/* Bekasi Real & Ach */}
                     <td
                       className={cn(
-                        "px-3 py-3 text-center whitespace-nowrap",
+                        "px-2.5 py-3 text-center whitespace-nowrap font-mono text-foreground-muted tabular-nums",
+                        selectedDistrict === "BEKASI" && "bg-accent-blue/10 text-foreground"
+                      )}
+                    >
+                      {formatMetricReal(bekasi.real)}
+                    </td>
+                    <td
+                      className={cn(
+                        "px-2.5 py-3 text-center whitespace-nowrap border-r border-[var(--border)]",
                         selectedDistrict === "BEKASI" && "bg-accent-blue/10"
                       )}
                     >
-                      <span
-                        className={cn(
-                          "font-semibold tabular-nums",
-                          !isNaN(bekasiAch) && bekasiAch >= 100 ? "text-emerald-400" : "text-rose-400"
-                        )}
-                      >
-                        {bekasi.ach !== null ? `${bekasi.ach}%` : "-"}
+                      <span className={cn("font-semibold tabular-nums", getAchColorClass(bekasi.ach))}>
+                        {formatMetricAch(bekasi.ach)}
                       </span>
                     </td>
 
-                    {/* Karawang */}
+                    {/* Karawang Real & Ach */}
                     <td
                       className={cn(
-                        "px-3 py-3 text-center whitespace-nowrap",
+                        "px-2.5 py-3 text-center whitespace-nowrap font-mono text-foreground-muted tabular-nums",
+                        selectedDistrict === "KARAWANG" && "bg-accent-blue/10 text-foreground"
+                      )}
+                    >
+                      {formatMetricReal(karawang.real)}
+                    </td>
+                    <td
+                      className={cn(
+                        "px-2.5 py-3 text-center whitespace-nowrap",
                         selectedDistrict === "KARAWANG" && "bg-accent-blue/10"
                       )}
                     >
-                      <span
-                        className={cn(
-                          "font-semibold tabular-nums",
-                          !isNaN(karawangAch) && karawangAch >= 100 ? "text-emerald-400" : "text-rose-400"
-                        )}
-                      >
-                        {karawang.ach !== null ? `${karawang.ach}%` : "-"}
+                      <span className={cn("font-semibold tabular-nums", getAchColorClass(karawang.ach))}>
+                        {formatMetricAch(karawang.ach)}
                       </span>
                     </td>
                   </tr>
@@ -1213,7 +1264,7 @@ export function PerformanceEasternView({ data }: PerformanceEasternViewProps) {
 
               {filteredIndicators.length === 0 && (
                 <tr>
-                  <td colSpan={9} className="px-4 py-12 text-center text-foreground-muted">
+                  <td colSpan={13} className="px-4 py-12 text-center text-foreground-muted">
                     Tidak ada indikator yang sesuai filter.
                   </td>
                 </tr>
