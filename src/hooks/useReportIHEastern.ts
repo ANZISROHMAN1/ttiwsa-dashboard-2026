@@ -18,7 +18,7 @@ const fetcher = async (url: string) => {
     throw new Error(errData.error || `API error: ${res.status}`);
   }
   let parsedData = await res.json();
-  
+
   // Filter out junk Service Areas (e.g., merged Google Sheet headers)
   if (Array.isArray(parsedData)) {
     parsedData = parsedData.map((district: DistrictData) => ({
@@ -50,8 +50,12 @@ export function useReportIHEastern(): UseReportIHEasternReturn {
   );
 
   const refetch = useCallback(async () => {
-    const freshData = await fetcher("/api/report-ih-eastern?refresh=true");
-    mutate(freshData, false);
+    try {
+      const freshData = await fetcher("/api/report-ih-eastern?refresh=true");
+      mutate(freshData, false);
+    } catch (err) {
+      console.error("Failed to refetch report-ih-eastern:", err);
+    }
   }, [mutate]);
 
   useEffect(() => {

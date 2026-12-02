@@ -2,6 +2,19 @@
 
 import { useEffect } from "react";
 
+function isStaleChunkError(error: Error): boolean {
+  const name = (error?.name || "").toLowerCase();
+  const msg = (error?.message || "").toLowerCase();
+  return (
+    name.includes("chunkloaderror") ||
+    msg.includes("chunk") ||
+    msg.includes("dynamically imported module") ||
+    msg.includes("module script failed") ||
+    msg.includes("loading css") ||
+    msg.includes("failed to load")
+  );
+}
+
 export default function AppError({
   error,
   reset,
@@ -12,14 +25,7 @@ export default function AppError({
   useEffect(() => {
     console.error("We-STAR App Error:", error);
 
-    const msg = error?.message || "";
-    const isChunkError =
-      error?.name === "ChunkLoadError" ||
-      msg.includes("Loading chunk") ||
-      msg.includes("Failed to fetch dynamically imported module") ||
-      msg.includes("Importing a module script failed");
-
-    if (isChunkError && typeof window !== "undefined") {
+    if (isStaleChunkError(error) && typeof window !== "undefined") {
       const key = "westar_chunk_reload_at";
       const last = Number(sessionStorage.getItem(key) || "0");
       if (Date.now() - last > 15000) {
@@ -56,20 +62,26 @@ export default function AppError({
           <p className="text-xs text-foreground-muted leading-relaxed">
             Terjadi kendala koneksi atau pembaruan sistem. Klik tombol di bawah untuk memulihkan tampilan tanpa kehilangan data.
           </p>
+          {error?.message && (
+            <p className="text-[10px] font-mono text-foreground-muted/70 bg-[var(--surface-hover)] border border-[var(--border)] rounded-lg px-2.5 py-1.5 mt-2 break-words">
+              {error.name ? `${error.name}: ` : ""}
+              {error.message}
+            </p>
+          )}
         </div>
 
         <div className="flex items-center justify-center gap-2.5 pt-2">
           <button
-            onClick={() => reset()}
+            onClick={() => window.location.reload()}
             className="btn-primary text-xs px-4 py-2"
           >
-            Coba Lagi
+            Muat Ulang
           </button>
           <button
-            onClick={() => window.location.reload()}
+            onClick={() => reset()}
             className="btn-secondary text-xs px-4 py-2"
           >
-            Muat Ulang
+            Coba Lagi
           </button>
         </div>
       </div>

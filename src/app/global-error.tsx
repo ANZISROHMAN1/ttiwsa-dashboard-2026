@@ -2,6 +2,19 @@
 
 import { useEffect } from "react";
 
+function isStaleChunkError(error: Error): boolean {
+  const name = (error?.name || "").toLowerCase();
+  const msg = (error?.message || "").toLowerCase();
+  return (
+    name.includes("chunkloaderror") ||
+    msg.includes("chunk") ||
+    msg.includes("dynamically imported module") ||
+    msg.includes("module script failed") ||
+    msg.includes("loading css") ||
+    msg.includes("failed to load")
+  );
+}
+
 export default function GlobalError({
   error,
   reset,
@@ -12,13 +25,7 @@ export default function GlobalError({
   useEffect(() => {
     console.error("We-STAR Global Error:", error);
 
-    const msg = error?.message || "";
-    const isChunkError =
-      error?.name === "ChunkLoadError" ||
-      msg.includes("Loading chunk") ||
-      msg.includes("Failed to fetch dynamically imported module");
-
-    if (isChunkError && typeof window !== "undefined") {
+    if (isStaleChunkError(error) && typeof window !== "undefined") {
       const key = "westar_global_chunk_reload_at";
       const last = Number(sessionStorage.getItem(key) || "0");
       if (Date.now() - last > 15000) {
@@ -59,7 +66,7 @@ export default function GlobalError({
           </h2>
           <p
             style={{
-              margin: "0 0 20px",
+              margin: "0 0 14px",
               fontSize: "13px",
               color: "#94a3b8",
               lineHeight: 1.5,
@@ -67,9 +74,26 @@ export default function GlobalError({
           >
             Kemungkinan ada pembaruan aplikasi atau gangguan jaringan sesaat. Silakan muat ulang halaman.
           </p>
+          {error?.message && (
+            <p
+              style={{
+                margin: "0 0 18px",
+                fontSize: "11px",
+                fontFamily: "monospace",
+                color: "#cbd5e1",
+                backgroundColor: "rgba(15,23,42,0.7)",
+                padding: "8px 10px",
+                borderRadius: "8px",
+                wordBreak: "break-word",
+              }}
+            >
+              {error.name ? `${error.name}: ` : ""}
+              {error.message}
+            </p>
+          )}
           <div style={{ display: "flex", gap: "10px", justifyContent: "center" }}>
             <button
-              onClick={() => reset()}
+              onClick={() => window.location.reload()}
               style={{
                 padding: "9px 16px",
                 borderRadius: "10px",
@@ -81,10 +105,10 @@ export default function GlobalError({
                 cursor: "pointer",
               }}
             >
-              Coba Lagi
+              Muat Ulang
             </button>
             <button
-              onClick={() => window.location.reload()}
+              onClick={() => reset()}
               style={{
                 padding: "9px 16px",
                 borderRadius: "10px",
@@ -96,7 +120,7 @@ export default function GlobalError({
                 cursor: "pointer",
               }}
             >
-              Muat Ulang
+              Coba Lagi
             </button>
           </div>
         </div>

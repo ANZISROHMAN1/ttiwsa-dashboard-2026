@@ -67,9 +67,9 @@ function getSaScore(sa: ServiceAreaData) {
   let achieved = 0;
   let thumbsUp = 0;
   METRIC_CONFIGS.forEach((mc) => {
-    const metric = sa.summary[mc.key];
+    const metric = sa?.summary?.[mc.key];
     if (!metric) return;
-    const realVal = typeof metric.real === "number" ? metric.real : parseFloat(String(metric.real).replace(",", "."));
+    const realVal = typeof metric.real === "number" ? metric.real : parseFloat(String(metric.real ?? "").replace(",", "."));
     const target = WSA_TARGETS[mc.key] || 0;
     if (!isNaN(realVal) && realVal >= target) achieved++;
     if (metric.trend === "🟢") thumbsUp++;
@@ -81,9 +81,9 @@ function getStoScore(sto: STOData) {
   let achieved = 0;
   let thumbsUp = 0;
   METRIC_CONFIGS.forEach((mc) => {
-    const metric = (sto as any)[mc.key];
+    const metric = (sto as any)?.[mc.key];
     if (!metric) return;
-    const realVal = typeof metric.real === "number" ? metric.real : parseFloat(String(metric.real).replace(",", "."));
+    const realVal = typeof metric.real === "number" ? metric.real : parseFloat(String(metric.real ?? "").replace(",", "."));
     const target = WSA_TARGETS[mc.key] || 0;
     if (!isNaN(realVal) && realVal >= target) achieved++;
     if (metric.trend === "🟢") thumbsUp++;
@@ -190,24 +190,27 @@ export function PerformanceEasternView({ data }: PerformanceEasternViewProps) {
 
   // WISA Best SA & STO for active district
   const wisaDistrictStats = useMemo(() => {
-    if (selectedDistrict === "ALL" || !wisaData) return null;
+    if (selectedDistrict === "ALL" || !Array.isArray(wisaData)) return null;
 
     const matchedDist = wisaData.find((d) =>
-      d.district.toUpperCase().includes(selectedDistrict.toUpperCase())
+      String(d?.district || "").toUpperCase().includes(selectedDistrict.toUpperCase())
     );
-    if (!matchedDist) return null;
+    if (!matchedDist || !Array.isArray(matchedDist.serviceAreas)) return null;
 
     const scoredSAs = matchedDist.serviceAreas
+      .filter((sa) => sa && sa.serviceArea)
       .map((sa) => ({ district: matchedDist.district, ...getSaScore(sa) }))
       .sort((a, b) => (b.achieved !== a.achieved ? b.achieved - a.achieved : b.thumbsUp - a.thumbsUp));
 
     const scoredSTOs = matchedDist.serviceAreas
       .flatMap((sa) =>
-        (sa.stos || []).map((sto) => ({
-          district: matchedDist.district,
-          sa: sa.serviceArea,
-          ...getStoScore(sto),
-        }))
+        (sa?.stos || [])
+          .filter((sto) => sto && sto.sto)
+          .map((sto) => ({
+            district: matchedDist.district,
+            sa: sa.serviceArea,
+            ...getStoScore(sto),
+          }))
       )
       .sort((a, b) => (b.achieved !== a.achieved ? b.achieved - a.achieved : b.thumbsUp - a.thumbsUp));
 
@@ -898,19 +901,19 @@ export function PerformanceEasternView({ data }: PerformanceEasternViewProps) {
                   <div className="bg-[var(--surface)] rounded-xl p-2.5 border border-[var(--border)]">
                     <div className="text-[9px] text-foreground-muted uppercase font-semibold">Achieved</div>
                     <div className="text-base font-black text-emerald-400 tabular-nums mt-0.5">
-                      {totalRow?.districts[selectedDistrict.toLowerCase() as "bogor" | "bekasi" | "karawang"].ach ?? 0}
+                      {totalRow?.districts?.[selectedDistrict.toLowerCase() as "bogor" | "bekasi" | "karawang"]?.ach ?? 0}
                     </div>
                   </div>
                   <div className="bg-[var(--surface)] rounded-xl p-2.5 border border-[var(--border)]">
                     <div className="text-[9px] text-foreground-muted uppercase font-semibold">Not Ach</div>
                     <div className="text-base font-black text-rose-400 tabular-nums mt-0.5">
-                      {totalRow?.districts[selectedDistrict.toLowerCase() as "bogor" | "bekasi" | "karawang"].notAch ?? 0}
+                      {totalRow?.districts?.[selectedDistrict.toLowerCase() as "bogor" | "bekasi" | "karawang"]?.notAch ?? 0}
                     </div>
                   </div>
                   <div className="bg-[var(--surface)] rounded-xl p-2.5 border border-[var(--border)]">
                     <div className="text-[9px] text-foreground-muted uppercase font-semibold">Persentase</div>
                     <div className="text-base font-black text-accent-blue tabular-nums mt-0.5">
-                      {totalRow?.districts[selectedDistrict.toLowerCase() as "bogor" | "bekasi" | "karawang"].percent || "0%"}
+                      {totalRow?.districts?.[selectedDistrict.toLowerCase() as "bogor" | "bekasi" | "karawang"]?.percent || "0%"}
                     </div>
                   </div>
                 </div>
