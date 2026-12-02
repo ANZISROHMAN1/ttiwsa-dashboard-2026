@@ -1406,14 +1406,23 @@ export function PerformanceEasternLeaderboardView({ data }: PerformanceEasternLe
                       border: "border-zinc-500/20",
                     };
 
-                    const fmtAch = (val: number | string | null | undefined) => {
+                    const fmtNum2 = (val: number | string | null | undefined) => {
                       if (val === null || val === undefined || val === "") return "-";
-                      if (typeof val === "number") return `${val}%`;
+                      if (typeof val === "number") return isNaN(val) ? "-" : val.toFixed(2);
                       const s = String(val).trim();
                       if (!s) return "-";
-                      if (s.endsWith("%")) return s;
                       const n = parseFloat(s.replace(",", "."));
-                      return !isNaN(n) && /^-?\d+([.,]\d+)?$/.test(s) ? `${s}%` : s;
+                      return !isNaN(n) && /^-?\d+([.,]\d+)?$/.test(s) ? n.toFixed(2) : s;
+                    };
+
+                    const fmtAch = (val: number | string | null | undefined) => {
+                      if (val === null || val === undefined || val === "") return "-";
+                      if (typeof val === "number") return isNaN(val) ? "-" : `${val.toFixed(2)}%`;
+                      const s = String(val).trim();
+                      if (!s) return "-";
+                      const raw = s.endsWith("%") ? s.slice(0, -1).trim() : s;
+                      const n = parseFloat(raw.replace(",", "."));
+                      return !isNaN(n) && /^-?\d+([.,]\d+)?$/.test(raw) ? `${n.toFixed(2)}%` : s;
                     };
 
                     const achCls = (val: number | string | null | undefined) => {
@@ -1447,28 +1456,28 @@ export function PerformanceEasternLeaderboardView({ data }: PerformanceEasternLe
                           </span>
                         </td>
                         <td className="px-3 py-2.5 text-center font-bold text-foreground tabular-nums">
-                          {ind.target ?? "-"}
+                          {fmtNum2(ind.target)}
                         </td>
                         <td className="px-2.5 py-2.5 text-center font-mono text-foreground border-l border-[var(--border)] tabular-nums">
-                          {ind.eastern.real ?? "-"}
+                          {fmtNum2(ind.eastern.real)}
                         </td>
                         <td className={cn("px-2.5 py-2.5 text-center font-bold tabular-nums", achCls(ind.eastern.ach))}>
                           {fmtAch(ind.eastern.ach)}
                         </td>
                         <td className="px-2.5 py-2.5 text-center font-mono text-foreground-muted border-l border-[var(--border)] tabular-nums">
-                          {ind.bogor.real ?? "-"}
+                          {fmtNum2(ind.bogor.real)}
                         </td>
                         <td className={cn("px-2.5 py-2.5 text-center font-semibold tabular-nums", achCls(ind.bogor.ach))}>
                           {fmtAch(ind.bogor.ach)}
                         </td>
                         <td className="px-2.5 py-2.5 text-center font-mono text-foreground-muted border-l border-[var(--border)] tabular-nums">
-                          {ind.bekasi.real ?? "-"}
+                          {fmtNum2(ind.bekasi.real)}
                         </td>
                         <td className={cn("px-2.5 py-2.5 text-center font-semibold tabular-nums", achCls(ind.bekasi.ach))}>
                           {fmtAch(ind.bekasi.ach)}
                         </td>
                         <td className="px-2.5 py-2.5 text-center font-mono text-foreground-muted border-l border-[var(--border)] tabular-nums">
-                          {ind.karawang.real ?? "-"}
+                          {fmtNum2(ind.karawang.real)}
                         </td>
                         <td className={cn("px-2.5 py-2.5 text-center font-semibold tabular-nums", achCls(ind.karawang.ach))}>
                           {fmtAch(ind.karawang.ach)}

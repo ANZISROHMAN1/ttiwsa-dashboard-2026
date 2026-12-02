@@ -91,19 +91,27 @@ function getStoScore(sto: STOData) {
   return { sto, achieved, thumbsUp };
 }
 
-function formatMetricReal(val: number | string | null | undefined): string {
+function formatMetricFixed2(val: number | string | null | undefined): string {
   if (val === null || val === undefined || val === "") return "-";
-  return String(val);
+  if (typeof val === "number") return isNaN(val) ? "-" : val.toFixed(2);
+  const trimmed = String(val).trim();
+  if (!trimmed) return "-";
+  const num = parseFloat(trimmed.replace(",", "."));
+  return !isNaN(num) && /^-?\d+([.,]\d+)?$/.test(trimmed) ? num.toFixed(2) : trimmed;
+}
+
+function formatMetricReal(val: number | string | null | undefined): string {
+  return formatMetricFixed2(val);
 }
 
 function formatMetricAch(val: number | string | null | undefined): string {
   if (val === null || val === undefined || val === "") return "-";
-  if (typeof val === "number") return `${val}%`;
+  if (typeof val === "number") return isNaN(val) ? "-" : `${val.toFixed(2)}%`;
   const trimmed = String(val).trim();
   if (!trimmed) return "-";
-  if (trimmed.endsWith("%")) return trimmed;
-  const num = parseFloat(trimmed.replace(",", "."));
-  return !isNaN(num) && /^-?\d+([.,]\d+)?$/.test(trimmed) ? `${trimmed}%` : trimmed;
+  const raw = trimmed.endsWith("%") ? trimmed.slice(0, -1).trim() : trimmed;
+  const num = parseFloat(raw.replace(",", "."));
+  return !isNaN(num) && /^-?\d+([.,]\d+)?$/.test(raw) ? `${num.toFixed(2)}%` : trimmed;
 }
 
 function getAchColorClass(val: number | string | null | undefined): string {
@@ -1185,8 +1193,8 @@ export function PerformanceEasternView({ data }: PerformanceEasternViewProps) {
                         </span>
                       )}
                     </td>
-                    <td className="px-3 py-3 text-right font-mono font-semibold text-foreground whitespace-nowrap border-r border-[var(--border)]">
-                      {targetVal ?? "-"}
+                    <td className="px-3 py-3 text-right font-mono font-semibold text-foreground whitespace-nowrap border-r border-[var(--border)] tabular-nums">
+                      {formatMetricFixed2(targetVal)}
                     </td>
 
                     {/* Eastern Real & Ach */}
