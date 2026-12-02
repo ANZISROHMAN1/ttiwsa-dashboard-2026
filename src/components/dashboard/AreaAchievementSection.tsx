@@ -28,7 +28,7 @@ import {
   CheckCircle2,
 } from "lucide-react";
 
-ChartJS.register(CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend, ChartDataLabels);
+ChartJS.register(CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend);
 
 interface AreaAchievementSectionProps {
   data: AreaAchievementData;
@@ -581,7 +581,7 @@ export function AreaAchievementSection({
         {/* ─────────────────────────────────────────────────────────── */}
         <div className="w-full pt-2">
           <div className="h-[380px] sm:h-[420px] w-full relative">
-            <Bar data={chartData} options={chartOptions} />
+            <Bar data={chartData} options={chartOptions} plugins={[ChartDataLabels]} />
           </div>
         </div>
       </div>

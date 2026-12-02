@@ -4,7 +4,7 @@ import { Pie } from "react-chartjs-2";
 import { Chart as ChartJS, ArcElement, Tooltip, Legend } from "chart.js";
 import ChartDataLabels from "chartjs-plugin-datalabels";
 
-ChartJS.register(ArcElement, Tooltip, Legend, ChartDataLabels);
+ChartJS.register(ArcElement, Tooltip, Legend);
 
 interface PieChartProps {
   data: Record<string, number>;
@@ -55,7 +55,7 @@ export function PieChart({ data }: PieChartProps) {
 
   return (
     <div className="h-64 relative w-full">
-      <Pie data={chartData} options={options} />
+      <Pie data={chartData} options={options} plugins={[ChartDataLabels]} />
     </div>
   );
 }

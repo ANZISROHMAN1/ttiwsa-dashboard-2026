@@ -31,8 +31,7 @@ ChartJS.register(
   Title,
   Tooltip,
   Legend,
-  Filler,
-  ChartDataLabels
+  Filler
 );
 
 type DipisahSegment = "indihome" | "indibiz";
@@ -608,7 +607,7 @@ export function DipisahView({
             KPI Achievement
           </h3>
           <div className="flex-1 min-h-0 relative">
-            <Bar data={kpiChartData} options={kpiChartOptions} />
+            <Bar data={kpiChartData} options={kpiChartOptions} plugins={[ChartDataLabels]} />
           </div>
         </div>
 
@@ -620,7 +619,7 @@ export function DipisahView({
             score = (TTI-IH + FFG-IH + TTR FFG-IH + TTI-IB + FFG-IB + TTR FFG-IB) / 6
           </div>
           <div className="flex-1 min-h-0 mt-4 relative">
-            <Line data={rankingChartData} options={rankingChartOptions} />
+            <Line data={rankingChartData} options={rankingChartOptions} plugins={[ChartDataLabels]} />
           </div>
         </div>
 
@@ -629,7 +628,7 @@ export function DipisahView({
             TOP SYMTOM TTI NOTC
           </h3>
           <div className="flex-1 min-h-0 relative">
-            <Bar data={ttiChartData} options={symptomChartOptions} />
+            <Bar data={ttiChartData} options={symptomChartOptions} plugins={[ChartDataLabels]} />
           </div>
         </div>
 
@@ -638,7 +637,7 @@ export function DipisahView({
             TOP SYMTOM FFG
           </h3>
           <div className="flex-1 min-h-0 relative">
-            <Bar data={ffgChartData} options={symptomChartOptions} />
+            <Bar data={ffgChartData} options={symptomChartOptions} plugins={[ChartDataLabels]} />
           </div>
         </div>
       </div>

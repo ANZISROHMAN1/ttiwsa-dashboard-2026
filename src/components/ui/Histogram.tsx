@@ -4,7 +4,7 @@ import { Bar } from "react-chartjs-2";
 import { Chart as ChartJS, CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend } from "chart.js";
 import ChartDataLabels from "chartjs-plugin-datalabels";
 
-ChartJS.register(CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend, ChartDataLabels);
+ChartJS.register(CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend);
 
 interface HistogramProps {
   data: Record<string, number>;
@@ -48,7 +48,7 @@ export function Histogram({ data, title, color = "rgba(59, 130, 246, 0.8)" }: Hi
 
   return (
     <div className="h-64 relative w-full">
-      <Bar data={chartData} options={options} />
+      <Bar data={chartData} options={options} plugins={[ChartDataLabels]} />
     </div>
   );
 }
