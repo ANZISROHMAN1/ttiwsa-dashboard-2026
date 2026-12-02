@@ -278,7 +278,119 @@ function computeSummaryFromIndicators(
   };
 }
 
-export function parsePerformanceEasternCSV(csvText: string, csvDbText?: string): PerformanceEasternData {
+interface ParsedWeekSheet {
+  summaries: SummaryVariations;
+  byName: Map<string, WeekDistrictMetrics>;
+  byIndex: WeekDistrictMetrics[];
+}
+
+function parseSummaryBlockFromRows(rows: string[][], startRow: number): SegmentSummaryRow[] {
+  const segments: SegmentSummaryRow[] = [];
+  for (let r = startRow; r <= startRow + 5; r++) {
+    const row = rows[r];
+    if (!row || !row[22]) continue;
+
+    const segName = cleanString(row[22]);
+    if (!segName) continue;
+
+    const prevAch = parseNum(row[23]);
+    const currAch = parseNum(row[28]);
+    const explicitTrend = cleanString(row[33]);
+
+    const prevMonth: PeriodMetric = {
+      ach: prevAch,
+      notAch: parseNum(row[24]),
+      na: parseNum(row[25]),
+      total: parseNum(row[26]),
+      percent: cleanString(row[27]),
+    };
+
+    const currentMonth: PeriodMetric = {
+      ach: currAch,
+      notAch: parseNum(row[29]),
+      na: parseNum(row[30]),
+      total: parseNum(row[31]),
+      percent: cleanString(row[32]),
+    };
+
+    segments.push({
+      segmen: segName,
+      prevMonth,
+      currentMonth,
+      trend: computeTrend(prevAch, currAch, explicitTrend),
+      districts: {
+        bogor: {
+          ach: parseNum(row[36]),
+          notAch: parseNum(row[37]),
+          na: parseNum(row[38]),
+          total: parseNum(row[39]),
+          percent: cleanString(row[40]),
+        },
+        bekasi: {
+          ach: parseNum(row[41]),
+          notAch: parseNum(row[42]),
+          na: parseNum(row[43]),
+          total: parseNum(row[44]),
+          percent: cleanString(row[45]),
+        },
+        karawang: {
+          ach: parseNum(row[46]),
+          notAch: parseNum(row[47]),
+          na: parseNum(row[48]),
+          total: parseNum(row[49]),
+          percent: cleanString(row[50]),
+        },
+      },
+    });
+  }
+  return segments;
+}
+
+function parseSingleWeekSheet(csvText: string): ParsedWeekSheet | null {
+  const rows = parseCSV(csvText);
+  if (rows.length < 10) return null;
+
+  const summaries: SummaryVariations = {
+    standard: parseSummaryBlockFromRows(rows, 5),
+    naDianggapAch: parseSummaryBlockFromRows(rows, 16),
+    naDiexclude: parseSummaryBlockFromRows(rows, 27),
+  };
+
+  const byName = new Map<string, WeekDistrictMetrics>();
+  const byIndex: WeekDistrictMetrics[] = [];
+
+  for (let r = 3; r < rows.length; r++) {
+    const row = rows[r];
+    const rawNo = cleanString(row[0]);
+    if (!rawNo) continue;
+    const no = parseInt(rawNo);
+    if (isNaN(no) || no < 1 || no > 90) continue;
+
+    const indikatorName = cleanString(row[1]);
+    if (!indikatorName) continue;
+
+    const metrics: WeekDistrictMetrics = {
+      target: parseNum(row[3]),
+      eastern: { real: parseNum(row[4]), ach: parseNum(row[5]) },
+      bogor: { real: parseNum(row[6]), ach: parseNum(row[7]) },
+      bekasi: { real: parseNum(row[8]), ach: parseNum(row[9]) },
+      karawang: { real: parseNum(row[10]), ach: parseNum(row[11]) },
+    };
+
+    byName.set(indikatorName, metrics);
+    byIndex.push(metrics);
+
+    if (byIndex.length >= 90) break;
+  }
+
+  return { summaries, byName, byIndex };
+}
+
+export function parsePerformanceEasternCSV(
+  csvText: string,
+  csvDbText?: string,
+  weekSheets?: { W3?: string; W2?: string }
+): PerformanceEasternData {
   const rows = parseCSV(csvText);
 
   if (rows.length < 10) {
@@ -297,76 +409,17 @@ export function parsePerformanceEasternCSV(csvText: string, csvDbText?: string):
     prevPeriod = prevPeriod.replace(/SEPTEMBER/gi, "OKTOBER");
   }
 
-  const parseSummaryBlock = (startRow: number): SegmentSummaryRow[] => {
-    const segments: SegmentSummaryRow[] = [];
-    for (let r = startRow; r <= startRow + 5; r++) {
-      const row = rows[r];
-      if (!row || !row[22]) continue;
+  const standard = parseSummaryBlockFromRows(rows, 5);
+  const naDianggapAch = parseSummaryBlockFromRows(rows, 16);
+  const naDiexclude = parseSummaryBlockFromRows(rows, 27);
 
-      const segName = cleanString(row[22]);
-      if (!segName) continue;
+  // Parse dedicated per-week sheets (KPI W3, KPI W2) if available
+  const parsedW3 = weekSheets?.W3 ? parseSingleWeekSheet(weekSheets.W3) : null;
+  const parsedW2 = weekSheets?.W2 ? parseSingleWeekSheet(weekSheets.W2) : null;
 
-      const prevAch = parseNum(row[23]);
-      const currAch = parseNum(row[28]);
-      const explicitTrend = cleanString(row[33]);
-
-      const prevMonth: PeriodMetric = {
-        ach: prevAch,
-        notAch: parseNum(row[24]),
-        na: parseNum(row[25]),
-        total: parseNum(row[26]),
-        percent: cleanString(row[27]),
-      };
-
-      const currentMonth: PeriodMetric = {
-        ach: currAch,
-        notAch: parseNum(row[29]),
-        na: parseNum(row[30]),
-        total: parseNum(row[31]),
-        percent: cleanString(row[32]),
-      };
-
-      segments.push({
-        segmen: segName,
-        prevMonth,
-        currentMonth,
-        trend: computeTrend(prevAch, currAch, explicitTrend),
-        districts: {
-          bogor: {
-            ach: parseNum(row[36]),
-            notAch: parseNum(row[37]),
-            na: parseNum(row[38]),
-            total: parseNum(row[39]),
-            percent: cleanString(row[40]),
-          },
-          bekasi: {
-            ach: parseNum(row[41]),
-            notAch: parseNum(row[42]),
-            na: parseNum(row[43]),
-            total: parseNum(row[44]),
-            percent: cleanString(row[45]),
-          },
-          karawang: {
-            ach: parseNum(row[46]),
-            notAch: parseNum(row[47]),
-            na: parseNum(row[48]),
-            total: parseNum(row[49]),
-            percent: cleanString(row[50]),
-          },
-        },
-      });
-    }
-    return segments;
-  };
-
-  const standard = parseSummaryBlock(5);
-  const naDianggapAch = parseSummaryBlock(16);
-  const naDiexclude = parseSummaryBlock(27);
-
-  // Parse DB KPI EASTERN if available
-  // Header row 0 has W2 (col 6-8), W3 (col 9-11), W4 (col 12-14), Full Month (col 15-17)
+  // Parse DB KPI EASTERN as fallback if dedicated week sheets are unavailable
   const dbMap: Record<string, Record<string, Record<string, DbMetric>>> = {};
-  if (csvDbText) {
+  if (csvDbText && (!parsedW3 || !parsedW2)) {
     const dbRows = parseCSV(csvDbText);
     for (let r = 2; r < dbRows.length; r++) {
       const row = dbRows[r];
@@ -397,6 +450,8 @@ export function parsePerformanceEasternCSV(csvText: string, csvDbText?: string):
     const indikatorName = cleanString(row[1]);
     if (!indikatorName) continue;
 
+    const rowIdx = indicators.length;
+
     const activeEastern: DistrictMetric = {
       real: parseNum(row[4]),
       ach: parseNum(row[5]),
@@ -417,7 +472,7 @@ export function parsePerformanceEasternCSV(csvText: string, csvDbText?: string):
 
     // Build multi-week dataset for this indicator
     const dbInd = dbMap[indikatorName];
-    const buildWeekMetrics = (wk: "W2" | "W3" | "W4" | "FM"): WeekDistrictMetrics => {
+    const buildWeekMetrics = (wk: "W2" | "W3" | "W4"): WeekDistrictMetrics => {
       if (wk === "W4") {
         return {
           target,
@@ -426,6 +481,13 @@ export function parsePerformanceEasternCSV(csvText: string, csvDbText?: string):
           bekasi: activeBekasi,
           karawang: activeKarawang,
         };
+      }
+
+      // Prefer exact per-week KPI tab (KPI W3 / KPI W2)
+      const parsedSheet = wk === "W3" ? parsedW3 : parsedW2;
+      if (parsedSheet) {
+        const matched = parsedSheet.byName.get(indikatorName) || parsedSheet.byIndex[rowIdx];
+        if (matched) return matched;
       }
 
       if (!dbInd) {
@@ -455,7 +517,6 @@ export function parsePerformanceEasternCSV(csvText: string, csvDbText?: string):
         ach: karawangData?.ach ?? activeKarawang.ach,
       };
 
-      // Compute Eastern achievement for earlier weeks if not explicitly provided
       let easternAch: number | string | null = activeEastern.ach;
       let easternReal: number | string | null = activeEastern.real;
 
@@ -488,7 +549,6 @@ export function parsePerformanceEasternCSV(csvText: string, csvDbText?: string):
       W4: buildWeekMetrics("W4"),
       W3: buildWeekMetrics("W3"),
       W2: buildWeekMetrics("W2"),
-      FM: buildWeekMetrics("FM"),
     };
 
     indicators.push({
@@ -513,19 +573,17 @@ export function parsePerformanceEasternCSV(csvText: string, csvDbText?: string):
     if (indicators.length >= 90) break;
   }
 
-  // Build week summaries
+  // Build week summaries directly from each week's KPI sheet when available
   const weekSummaries: Record<string, SummaryVariations> = {
     W4: { standard, naDianggapAch, naDiexclude },
-    W3: computeSummaryFromIndicators(indicators, "W3", standard),
-    W2: computeSummaryFromIndicators(indicators, "W2", standard),
-    FM: computeSummaryFromIndicators(indicators, "FM", standard),
+    W3: parsedW3?.summaries || computeSummaryFromIndicators(indicators, "W3", standard),
+    W2: parsedW2?.summaries || computeSummaryFromIndicators(indicators, "W2", standard),
   };
 
   const availableWeeks: WeekOption[] = [
     { key: "W4", label: "REALISASI W4 NOVEMBER 2026" },
     { key: "W3", label: "REALISASI W3 NOVEMBER 2026" },
     { key: "W2", label: "REALISASI W2 NOVEMBER 2026" },
-    { key: "FM", label: "REALISASI FM OKTOBER 2026" },
   ];
 
   return {
