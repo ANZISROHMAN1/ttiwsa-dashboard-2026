@@ -144,10 +144,15 @@ export function parseLeaderboardWisaCSV(csvText: string): LeaderboardWisaData {
 
     racingIndicators.forEach((ind) => {
       const sUpper = ind.status.toUpperCase();
-      if (sUpper === "ACHIEVED" || sUpper === "ACH") {
+      const realUpper = String(ind.realisasi || "").toUpperCase();
+      const isNoTicketAssurance =
+        (sUpper === "NO TICKET" || realUpper === "NO TICKET") &&
+        ind.indikator.toUpperCase().startsWith("ASR-");
+
+      if (sUpper === "ACHIEVED" || sUpper === "ACH" || isNoTicketAssurance) {
         racingAch++;
         const cleanAch = String(ind.ach).replace("%", "").replace(",", ".").trim();
-        const num = parseFloat(cleanAch);
+        const num = isNoTicketAssurance && isNaN(parseFloat(cleanAch)) ? 110 : parseFloat(cleanAch);
         if (!isNaN(num)) {
           sumAchRacing += Math.min(110, num);
           countAchRacing++;
@@ -165,7 +170,7 @@ export function parseLeaderboardWisaCSV(csvText: string): LeaderboardWisaData {
     const avgNumRacing = countAchRacing > 0 ? sumAchRacing / countAchRacing : 0;
     const averageRacing = `${avgNumRacing.toFixed(2)}%`;
 
-    // 2. Compute 65 KPI Total metrics (Evaluasi 65 KPI)
+    // 2. Compute All KPI Total metrics (Evaluasi Semua KPI, e.g. 65/67 KPI)
     let ach65 = 0;
     let notAch65 = 0;
     let na65 = 0;
@@ -174,10 +179,15 @@ export function parseLeaderboardWisaCSV(csvText: string): LeaderboardWisaData {
 
     d.indicators.forEach((ind) => {
       const sUpper = ind.status.toUpperCase();
-      if (sUpper === "ACHIEVED" || sUpper === "ACH") {
+      const realUpper = String(ind.realisasi || "").toUpperCase();
+      const isNoTicketAssurance =
+        (sUpper === "NO TICKET" || realUpper === "NO TICKET") &&
+        ind.indikator.toUpperCase().startsWith("ASR-");
+
+      if (sUpper === "ACHIEVED" || sUpper === "ACH" || isNoTicketAssurance) {
         ach65++;
         const cleanAch = String(ind.ach).replace("%", "").replace(",", ".").trim();
-        const num = parseFloat(cleanAch);
+        const num = isNoTicketAssurance && isNaN(parseFloat(cleanAch)) ? 110 : parseFloat(cleanAch);
         if (!isNaN(num)) {
           sumAch65 += Math.min(110, num);
           countAch65++;

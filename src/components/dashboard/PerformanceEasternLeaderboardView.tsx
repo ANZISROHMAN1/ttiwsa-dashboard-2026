@@ -80,7 +80,9 @@ export function PerformanceEasternLeaderboardView({ data }: PerformanceEasternLe
 
   // Filter state for WISA tab
   const [rankingViewMode, setRankingViewMode] = useState<"top10" | "all">("top10");
-  const [wisaKpiMode, setWisaKpiMode] = useState<"racing" | "all">("racing");
+  const [wisaKpiMode, setWisaKpiMode] = useState<"racing" | "all">("all");
+  const totalAllKpis = wisaData?.districts?.[0]?.total65 || 67;
+  const totalRacingKpis = wisaData?.districts?.[0]?.total || 50;
   const [showGuideModal, setShowGuideModal] = useState<boolean>(false);
   const [wisaSearch, setWisaSearch] = useState("");
   const [selectedArea, setSelectedArea] = useState<string>("ALL");
@@ -399,7 +401,7 @@ export function PerformanceEasternLeaderboardView({ data }: PerformanceEasternLe
               <div className="space-y-2 max-w-3xl">
                 <div className="flex items-center gap-2.5 flex-wrap">
                   <h2 className="text-2xl lg:text-3xl font-black text-foreground tracking-tight">
-                    {wisaKpiMode === "racing" ? "District Racing (50 KPI)" : "District Evaluasi (65 KPI)"} — {rankingViewMode === "top10" ? "Top 10" : `Full Ranking (${baseFilteredWisaDistricts.length})`}
+                    {wisaKpiMode === "racing" ? `District Racing (${totalRacingKpis} KPI)` : `District Racing (${totalAllKpis} KPI)`} — {rankingViewMode === "top10" ? "Top 10" : `Full Ranking (${baseFilteredWisaDistricts.length})`}
                   </h2>
                   <span className="text-xl font-bold text-foreground-muted">
                     • Week 4 • NOV 2026
@@ -409,8 +411,8 @@ export function PerformanceEasternLeaderboardView({ data }: PerformanceEasternLe
                 {/* Formula Description (Exact from WISA) */}
                 <p className="text-xs text-foreground-muted leading-relaxed">
                   {wisaKpiMode === "racing"
-                    ? "Ranked by achieved KPIs (50 Racing KPI); ties broken by average achievement across achieved KPIs only (each capped at 110%). NO TICKET on an assurance KPI scores 110% for that KPI."
-                    : "Ranked by total achievement rate across all 65 KPIs; ties broken by achieved KPIs then average. Evaluasi menyeluruh terhadap seluruh 65 indikator."}
+                    ? `Ranked by achieved KPIs (${totalRacingKpis} Racing KPI); ties broken by average achievement across achieved KPIs only (each capped at 110%). NO TICKET on an assurance KPI scores 110% for that KPI.`
+                    : `Ranked by achievement rate across all ${totalAllKpis} KPIs; ties broken by average achievement across achieved KPIs only (each capped at 110%). NO TICKET on an assurance KPI scores 110% for that KPI.`}
                 </p>
 
                 {/* Status Badges as Clickable Mode Switcher */}
@@ -423,10 +425,10 @@ export function PerformanceEasternLeaderboardView({ data }: PerformanceEasternLe
                         ? "bg-amber-500 text-white shadow-sm ring-1 ring-amber-400/50"
                         : "bg-[var(--surface-hover)] text-foreground-muted hover:text-foreground border border-[var(--border)]"
                     )}
-                    title="Beralih ke evaluasi Racing KPI (50 Indikator WISA)"
+                    title={`Beralih ke evaluasi Racing KPI (${totalRacingKpis} Indikator WISA)`}
                   >
                     <Flame className={cn("w-3.5 h-3.5", wisaKpiMode === "racing" ? "text-white" : "text-amber-500")} />
-                    Racing KPI Only (50 KPI)
+                    Racing KPI Only ({totalRacingKpis} KPI)
                   </button>
 
                   <button
@@ -437,10 +439,10 @@ export function PerformanceEasternLeaderboardView({ data }: PerformanceEasternLe
                         ? "bg-teal-600 text-white shadow-sm ring-1 ring-teal-400/50"
                         : "bg-[var(--surface-hover)] text-foreground-muted hover:text-foreground border border-[var(--border)]"
                     )}
-                    title="Beralih ke Evaluasi Semua 65 KPI"
+                    title={`Beralih ke Evaluasi Semua ${totalAllKpis} KPI`}
                   >
                     <Layers className={cn("w-3.5 h-3.5", wisaKpiMode === "all" ? "text-white" : "text-teal-400")} />
-                    Evaluasi Semua (65 KPI)
+                    Evaluasi Semua ({totalAllKpis} KPI)
                   </button>
 
                   {onlyEastern && (
@@ -475,8 +477,8 @@ export function PerformanceEasternLeaderboardView({ data }: PerformanceEasternLe
                   )}
                   title={
                     wisaKpiMode === "racing"
-                      ? "Klik untuk beralih ke Evaluasi 65 KPI"
-                      : "Klik untuk beralih ke Hanya Racing KPI"
+                      ? `Klik untuk beralih ke Evaluasi ${totalAllKpis} KPI`
+                      : `Klik untuk beralih ke Hanya Racing KPI (${totalRacingKpis})`
                   }
                 >
                   <span
@@ -485,7 +487,7 @@ export function PerformanceEasternLeaderboardView({ data }: PerformanceEasternLe
                       wisaKpiMode === "racing" ? "bg-amber-400" : "bg-teal-400"
                     )}
                   />
-                  {wisaKpiMode === "racing" ? "Racing KPI (50)" : "Evaluasi 65 KPI"}
+                  {wisaKpiMode === "racing" ? `Racing KPI (${totalRacingKpis})` : `Evaluasi ${totalAllKpis} KPI`}
                 </button>
 
                 {/* Download All KPI Button */}
