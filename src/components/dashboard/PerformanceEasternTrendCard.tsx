@@ -34,12 +34,15 @@ interface PerformanceEasternTrendCardProps {
   onClearFocusedIndicator?: () => void;
 }
 
-const SEGMENT_META: Record<string, { label: string; color: string; badgeBg: string; badgeText: string }> = {
-  CNOP: { label: "CNOP", color: "#f59e0b", badgeBg: "bg-amber-500/10 border-amber-500/30", badgeText: "text-amber-500" },
-  WSA: { label: "WSA", color: "#10b981", badgeBg: "bg-emerald-500/10 border-emerald-500/30", badgeText: "text-emerald-500" },
-  NETWORK: { label: "Network", color: "#06b6d4", badgeBg: "bg-cyan-500/10 border-cyan-500/30", badgeText: "text-cyan-500" },
-  OLO: { label: "OLO", color: "#3b82f6", badgeBg: "bg-blue-500/10 border-blue-500/30", badgeText: "text-blue-500" },
-  ENTERPRISE: { label: "Enterprise", color: "#a855f7", badgeBg: "bg-purple-500/10 border-purple-500/30", badgeText: "text-purple-500" },
+const SEGMENT_META: Record<
+  string,
+  { label: string; color: string; textClass: string }
+> = {
+  CNOP: { label: "CNOP", color: "#d97706", textClass: "text-amber-600 dark:text-amber-400" },
+  WSA: { label: "WSA", color: "#059669", textClass: "text-emerald-600 dark:text-emerald-400" },
+  NETWORK: { label: "Network", color: "#0891b2", textClass: "text-cyan-600 dark:text-cyan-400" },
+  OLO: { label: "OLO", color: "#2563eb", textClass: "text-blue-600 dark:text-blue-400" },
+  ENTERPRISE: { label: "Enterprise", color: "#9333ea", textClass: "text-purple-600 dark:text-purple-400" },
 };
 
 function parseNumVal(val: number | string | null | undefined): number | null {
@@ -77,6 +80,242 @@ function getDeltaBadge(first: number | null, last: number | null) {
   };
 }
 
+interface SegmentExecutiveCardData {
+  key: string;
+  label: string;
+  color: string;
+  textClass: string;
+  values: (number | null)[];
+  latestAch: number | null;
+  latestTotal: number | null;
+  latestPercent: number | null;
+  prevPercent: number | null;
+  latestWeekShort: string;
+  prevWeekShort: string;
+  best: { val: number; week: string } | null;
+  worst: { val: number; week: string } | null;
+  avg: number | null;
+}
+
+function SegmentExecutiveCard({
+  card,
+  labels,
+  theme,
+}: {
+  card: SegmentExecutiveCardData;
+  labels: string[];
+  theme: "light" | "dark";
+}) {
+  const isDark = theme === "dark";
+  const diff =
+    card.latestPercent !== null && card.prevPercent !== null
+      ? parseFloat((card.latestPercent - card.prevPercent).toFixed(2))
+      : null;
+
+  const chartData = useMemo(() => {
+    const benchmarkLine = labels.map(() => 80);
+    return {
+      labels,
+      datasets: [
+        {
+          label: "Acuan 80%",
+          data: benchmarkLine,
+          borderColor: isDark ? "rgba(148, 163, 184, 0.35)" : "rgba(148, 163, 184, 0.55)",
+          borderWidth: 1.25,
+          pointRadius: 0,
+          pointHoverRadius: 0,
+          fill: false,
+          tension: 0,
+          datalabels: { display: false },
+        },
+        {
+          label: card.label,
+          data: card.values,
+          borderColor: card.color,
+          backgroundColor: card.color,
+          borderWidth: 3,
+          pointStyle: "rect" as const,
+          pointRadius: 5.5,
+          pointHoverRadius: 7.5,
+          pointBackgroundColor: card.color,
+          pointBorderColor: isDark ? "#0f172a" : "#ffffff",
+          pointBorderWidth: 1.5,
+          tension: 0,
+          fill: false,
+          spanGaps: true,
+        },
+      ],
+    };
+  }, [labels, card.label, card.values, card.color, isDark]);
+
+  const options: ChartOptions<"line"> = useMemo(() => {
+    const axisColor = isDark ? "rgba(226, 232, 240, 0.6)" : "#334155";
+    const tickColor = isDark ? "rgba(203, 213, 225, 0.85)" : "#475569";
+
+    return {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: {
+        mode: "index",
+        intersect: false,
+      },
+      layout: {
+        padding: { top: 24, right: 20, left: 4, bottom: 2 },
+      },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: "rgba(15, 23, 42, 0.95)",
+          titleColor: "#ffffff",
+          bodyColor: "#e2e8f0",
+          borderColor: "rgba(255, 255, 255, 0.12)",
+          borderWidth: 1,
+          padding: 9,
+          filter: (item) => item.datasetIndex === 1,
+          callbacks: {
+            label: (ctx) => {
+              const v = ctx.parsed.y;
+              if (v === null || v === undefined) return ` ${card.label}: -`;
+              return ` ${card.label}: ${v.toFixed(2)}%`;
+            },
+          },
+        },
+        datalabels: {
+          display: (ctx) => {
+            if (ctx.datasetIndex !== 1) return false;
+            const v = ctx.dataset.data[ctx.dataIndex];
+            return v !== null && v !== undefined;
+          },
+          align: "top",
+          offset: 5,
+          color: card.color,
+          font: { size: 10.5, weight: "bold" },
+          formatter: (val: any) => {
+            if (val === null || val === undefined || isNaN(Number(val))) return "";
+            return `${Number(val).toFixed(2)}%`;
+          },
+          clamp: true,
+        },
+      },
+      scales: {
+        x: {
+          grid: { display: false },
+          border: { display: true, color: axisColor, width: 1.5 },
+          ticks: {
+            color: tickColor,
+            font: { size: 11, weight: 600 },
+          },
+        },
+        y: {
+          min: 0,
+          max: 112,
+          grid: { display: false },
+          border: { display: true, color: axisColor, width: 1.5 },
+          afterBuildTicks: (axis) => {
+            axis.ticks = [{ value: 80 }];
+          },
+          ticks: {
+            color: tickColor,
+            font: { size: 11, weight: 600 },
+            callback: (val) => (Number(val) === 80 ? "80" : ""),
+          },
+        },
+      },
+    };
+  }, [isDark, card.color, card.label]);
+
+  return (
+    <div
+      className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-sm overflow-hidden flex flex-col justify-between transition-all hover:shadow-md"
+      style={{ borderTopWidth: "4px", borderTopColor: card.color }}
+    >
+      {/* Top Executive Header */}
+      <div className="p-4 pb-3 grid grid-cols-12 gap-2 items-start">
+        {/* Left: Segment Name, KPI Count & Big Latest % */}
+        <div className="col-span-5 space-y-1">
+          <div className="flex items-baseline gap-1.5 flex-wrap">
+            <h4 className={cn("text-sm font-black tracking-tight uppercase", card.textClass)}>
+              {card.label}
+            </h4>
+            <span className="text-[11px] font-medium text-foreground-muted tabular-nums">
+              {card.latestTotal ?? 0} KPI
+            </span>
+          </div>
+          <div
+            className="text-2xl sm:text-[26px] font-black leading-none tracking-tight tabular-nums"
+            style={{ color: card.color }}
+          >
+            {card.latestPercent !== null ? `${card.latestPercent.toFixed(2)}%` : "-"}
+          </div>
+        </div>
+
+        {/* Center: Ratio + Delta vs Previous Week */}
+        <div className="col-span-3 flex flex-col items-start justify-center pt-3 space-y-0.5">
+          <div className="text-[11px] font-semibold text-foreground-muted tabular-nums whitespace-nowrap">
+            ({card.latestAch ?? 0}/{card.latestTotal ?? 0}) {card.latestWeekShort}
+          </div>
+          {diff !== null && (
+            <div
+              className={cn(
+                "text-[11px] font-bold tabular-nums flex items-center gap-0.5 whitespace-nowrap",
+                diff > 0
+                  ? "text-emerald-600 dark:text-emerald-400"
+                  : diff < 0
+                  ? "text-rose-600 dark:text-rose-400"
+                  : "text-foreground-muted"
+              )}
+            >
+              <span>{diff > 0 ? "▲" : diff < 0 ? "▼" : "—"}</span>
+              <span>
+                {Math.abs(diff).toFixed(2)} vs {card.prevWeekShort.replace(" Nov", "")}
+              </span>
+            </div>
+          )}
+        </div>
+
+        {/* Right: Terbaik / Terendah / Rata-rata */}
+        <div className="col-span-4 text-right text-[10.5px] leading-relaxed space-y-0.5">
+          <div className="text-foreground-muted">
+            Terbaik:{" "}
+            <span className="font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
+              {card.best ? `${card.best.val.toFixed(2)}%` : "-"}
+            </span>
+            {card.best && (
+              <span className="text-[9.5px] text-foreground-muted/80 ml-0.5">
+                ({card.best.week.replace(" Nov", "")})
+              </span>
+            )}
+          </div>
+          <div className="text-foreground-muted">
+            Terendah:{" "}
+            <span className="font-bold text-rose-600 dark:text-rose-400 tabular-nums">
+              {card.worst ? `${card.worst.val.toFixed(2)}%` : "-"}
+            </span>
+            {card.worst && (
+              <span className="text-[9.5px] text-foreground-muted/80 ml-0.5">
+                ({card.worst.week.replace(" Nov", "")})
+              </span>
+            )}
+          </div>
+          <div className="text-foreground-muted">
+            Rata-rata:{" "}
+            <span className="font-extrabold text-foreground tabular-nums">
+              {card.avg !== null ? `${card.avg.toFixed(2)}%` : "-"}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      {/* Inner Framed Chart Box */}
+      <div className="px-3.5 pb-3.5">
+        <div className="rounded-xl border border-[var(--border)]/80 bg-[var(--background)]/50 px-2 pt-1 pb-2 h-[175px] relative">
+          <Line data={chartData} options={options} plugins={[ChartDataLabels]} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function PerformanceEasternTrendCard({
   data,
   selectedDistrict,
@@ -102,13 +341,14 @@ export function PerformanceEasternTrendCard({
 
   // Chronological week order: W2 -> W3 -> W4 (oldest to newest left-to-right)
   const orderedWeeks = useMemo(() => {
-    const raw = data.availableWeeks && data.availableWeeks.length > 0
-      ? [...data.availableWeeks]
-      : [
-          { key: "W4", label: "REALISASI W4 NOVEMBER 2026" },
-          { key: "W3", label: "REALISASI W3 NOVEMBER 2026" },
-          { key: "W2", label: "REALISASI W2 NOVEMBER 2026" },
-        ];
+    const raw =
+      data.availableWeeks && data.availableWeeks.length > 0
+        ? [...data.availableWeeks]
+        : [
+            { key: "W4", label: "REALISASI W4 NOVEMBER 2026" },
+            { key: "W3", label: "REALISASI W3 NOVEMBER 2026" },
+            { key: "W2", label: "REALISASI W2 NOVEMBER 2026" },
+          ];
 
     const orderWeight = (k: string) => {
       const up = k.toUpperCase();
@@ -159,7 +399,76 @@ export function PerformanceEasternTrendCard({
     });
   };
 
-  // ─── TAB 1 DATA: Eastern & 3 District Trend ─────────────────────────────────
+  // ─── TAB 1 DATA: 5 Individual Executive Segment Cards ───────────────────────
+  const segmentCards = useMemo(() => {
+    const allSegKeys = ["CNOP", "WSA", "NETWORK", "OLO", "ENTERPRISE"] as const;
+    const filteredKeys =
+      selectedSegmen === "ALL"
+        ? allSegKeys
+        : allSegKeys.filter(
+            (sk) => sk === selectedSegmen || (selectedSegmen === "EBIS" && sk === "ENTERPRISE")
+          );
+
+    const distKey =
+      selectedDistrict === "ALL"
+        ? null
+        : (selectedDistrict.toLowerCase() as "bogor" | "bekasi" | "karawang");
+
+    const latestWeek = orderedWeeks[orderedWeeks.length - 1];
+    const prevWeek = orderedWeeks[orderedWeeks.length - 2] || orderedWeeks[0];
+
+    return filteredKeys.map((sk): SegmentExecutiveCardData => {
+      const meta = SEGMENT_META[sk];
+      const values: (number | null)[] = [];
+      let latestAch: number | null = null;
+      let latestTotal: number | null = null;
+
+      orderedWeeks.forEach((w, idx) => {
+        const row = getSummaryRow(w.key, sk);
+        const metric = distKey ? row?.districts?.[distKey] : row?.currentMonth;
+        const pct = parseNumVal(metric?.percent);
+        values.push(pct);
+
+        if (idx === orderedWeeks.length - 1) {
+          latestAch = parseNumVal(metric?.ach);
+          latestTotal = parseNumVal(metric?.total);
+        }
+      });
+
+      const validEntries = values
+        .map((v, i) => (v !== null ? { val: v, week: orderedWeeks[i]?.shortLabel || "" } : null))
+        .filter((x): x is { val: number; week: string } => x !== null);
+
+      let best: { val: number; week: string } | null = null;
+      let worst: { val: number; week: string } | null = null;
+      let avg: number | null = null;
+
+      if (validEntries.length > 0) {
+        best = validEntries.reduce((a, b) => (b.val >= a.val ? b : a), validEntries[0]);
+        worst = validEntries.reduce((a, b) => (b.val <= a.val ? b : a), validEntries[0]);
+        avg = validEntries.reduce((sum, x) => sum + x.val, 0) / validEntries.length;
+      }
+
+      return {
+        key: sk,
+        label: meta.label,
+        color: meta.color,
+        textClass: meta.textClass,
+        values,
+        latestAch,
+        latestTotal,
+        latestPercent: values[values.length - 1] ?? null,
+        prevPercent: values.length >= 2 ? values[values.length - 2] ?? null : null,
+        latestWeekShort: latestWeek?.shortLabel || "W4 Nov",
+        prevWeekShort: prevWeek?.shortLabel || "W3 Nov",
+        best,
+        worst,
+        avg,
+      };
+    });
+  }, [orderedWeeks, selectedDistrict, selectedSegmen, data]);
+
+  // ─── TAB 2 DATA: Eastern & 3 District Trend ─────────────────────────────────
   const districtTrend = useMemo(() => {
     const labels = orderedWeeks.map((w) => w.shortLabel);
     const easternVals: (number | null)[] = [];
@@ -242,52 +551,6 @@ export function PerformanceEasternTrendCard({
 
     return { chartData: { labels, datasets }, summaryCards };
   }, [orderedWeeks, selectedSegmen, selectedDistrict, data]);
-
-  // ─── TAB 2 DATA: 5 Segments Trend ──────────────────────────────────────────
-  const segmentTrend = useMemo(() => {
-    const labels = orderedWeeks.map((w) => w.shortLabel);
-    const segKeys = ["CNOP", "WSA", "NETWORK", "OLO", "ENTERPRISE"] as const;
-    const distKey =
-      selectedDistrict === "ALL"
-        ? null
-        : (selectedDistrict.toLowerCase() as "bogor" | "bekasi" | "karawang");
-
-    const summaryCards: { name: string; color: string; vals: (number | null)[] }[] = [];
-
-    const datasets = segKeys.map((sk) => {
-      const meta = SEGMENT_META[sk];
-      const vals = orderedWeeks.map((w) => {
-        const row = getSummaryRow(w.key, sk);
-        if (!row) return null;
-        return distKey
-          ? parseNumVal(row.districts?.[distKey]?.percent)
-          : parseNumVal(row.currentMonth?.percent);
-      });
-
-      const isActive =
-        selectedSegmen === "ALL" ||
-        selectedSegmen === sk ||
-        (selectedSegmen === "EBIS" && sk === "ENTERPRISE");
-
-      summaryCards.push({ name: meta.label, color: meta.color, vals });
-
-      return {
-        label: meta.label,
-        data: vals,
-        borderColor: isActive ? meta.color : `${meta.color}40`,
-        backgroundColor: `${meta.color}18`,
-        borderWidth: isActive ? 2.8 : 1.5,
-        pointRadius: isActive ? 4.5 : 3,
-        pointHoverRadius: 6,
-        pointBackgroundColor: meta.color,
-        tension: 0.3,
-        fill: false,
-        spanGaps: true,
-      };
-    });
-
-    return { chartData: { labels, datasets }, summaryCards };
-  }, [orderedWeeks, selectedDistrict, selectedSegmen, data]);
 
   // ─── TAB 3 DATA: Single Indicator Trend ────────────────────────────────────
   const indicatorTrend = useMemo(() => {
@@ -400,23 +663,15 @@ export function PerformanceEasternTrendCard({
     };
   }, [orderedWeeks, activeIndicator, indicatorMetricMode, theme]);
 
-  const activeChartData =
-    activeTab === "district"
-      ? districtTrend.chartData
-      : activeTab === "segment"
-      ? segmentTrend.chartData
-      : indicatorTrend.chartData;
+  const activeMultiLineData =
+    activeTab === "district" ? districtTrend.chartData : indicatorTrend.chartData;
 
   const activeSummaryCards =
-    activeTab === "district"
-      ? districtTrend.summaryCards
-      : activeTab === "segment"
-      ? segmentTrend.summaryCards
-      : indicatorTrend.summaryCards;
+    activeTab === "district" ? districtTrend.summaryCards : indicatorTrend.summaryCards;
 
   const isPercentUnit = activeTab !== "indicator" || indicatorMetricMode === "ach";
 
-  const chartOptions: ChartOptions<"line"> = useMemo(() => {
+  const multiLineOptions: ChartOptions<"line"> = useMemo(() => {
     const isDark = theme === "dark";
     const textColor = isDark ? "rgba(226, 232, 240, 0.85)" : "#334155";
     const mutedColor = isDark ? "rgba(148, 163, 184, 0.75)" : "#64748b";
@@ -463,9 +718,7 @@ export function PerformanceEasternTrendCard({
         datalabels: {
           display: (ctx) => {
             const val = ctx.dataset.data[ctx.dataIndex];
-            if (val === null || val === undefined) return false;
-            // In multi-line charts, keep labels readable without crowding
-            return true;
+            return val !== null && val !== undefined;
           },
           align: "top",
           offset: 4,
@@ -505,8 +758,10 @@ export function PerformanceEasternTrendCard({
 
   if (orderedWeeks.length < 2) return null;
 
+  const weekLabels = orderedWeeks.map((w) => w.shortLabel);
+
   return (
-    <div id="performance-eastern-trend" className="glass-card p-6 space-y-4">
+    <div id="performance-eastern-trend" className="glass-card p-6 space-y-5">
       {/* Header & Tab Switcher */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3 border-b border-[var(--border)]">
         <div>
@@ -515,7 +770,7 @@ export function PerformanceEasternTrendCard({
               Weekly Trend Analysis
             </span>
             <span className="text-xs text-foreground-muted font-medium">
-              {orderedWeeks.map((w) => w.shortLabel).join(" → ")}
+              {weekLabels.join(" → ")}
             </span>
           </div>
           <h3 className="text-base font-bold text-foreground mt-1 flex items-center gap-2">
@@ -523,10 +778,10 @@ export function PerformanceEasternTrendCard({
             Grafik Trend Pencapaian Mingguan
           </h3>
           <p className="text-xs text-foreground-muted mt-0.5">
+            {activeTab === "segment" &&
+              `Tren pencapaian per segmen (${selectedDistrict === "ALL" ? "POV Regional Eastern" : `POV District ${selectedDistrict}`}) dengan garis acuan 80%.`}
             {activeTab === "district" &&
               `Perbandingan tren Eastern & 3 District (${selectedSegmen === "ALL" ? "Semua Segmen" : `Segmen ${selectedSegmen}`}).`}
-            {activeTab === "segment" &&
-              `Perbandingan tren 5 Segmen (${selectedDistrict === "ALL" ? "POV Regional Eastern" : `POV District ${selectedDistrict}`}).`}
             {activeTab === "indicator" &&
               `Tren mingguan indikator #${activeIndicator?.no ?? "-"} — ${activeIndicator?.indikator ?? "-"}.`}
           </p>
@@ -573,96 +828,135 @@ export function PerformanceEasternTrendCard({
         </div>
       </div>
 
-      {/* Indicator Selector Bar (only on Tab 3) */}
-      {activeTab === "indicator" && (
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
-          <select
-            value={activeIndicator?.no ?? 1}
-            onChange={(e) => setSelectedIndicatorNo(Number(e.target.value))}
-            className="flex-1 px-3 py-2 bg-[var(--surface-hover)] border border-[var(--border)] rounded-xl text-xs font-semibold text-foreground focus:outline-none focus:border-accent-blue transition-colors"
-          >
-            {segmentFilteredIndicators.map((ind) => (
-              <option key={ind.no} value={ind.no} className="bg-[var(--surface)] text-foreground">
-                #{ind.no} [{ind.segmen}] {ind.indikator}
-              </option>
-            ))}
-          </select>
-
-          <div className="inline-flex items-center p-1 bg-[var(--surface-hover)] border border-[var(--border)] rounded-xl shrink-0">
-            <button
-              onClick={() => setIndicatorMetricMode("ach")}
-              className={cn(
-                "px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer",
-                indicatorMetricMode === "ach"
-                  ? "bg-accent-blue text-white shadow-sm"
-                  : "text-foreground-muted hover:text-foreground"
-              )}
-            >
-              Ach (%)
-            </button>
-            <button
-              onClick={() => setIndicatorMetricMode("real")}
-              className={cn(
-                "px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer",
-                indicatorMetricMode === "real"
-                  ? "bg-accent-blue text-white shadow-sm"
-                  : "text-foreground-muted hover:text-foreground"
-              )}
-            >
-              Realisasi {indicatorTrend.targetVal !== null ? `(T: ${indicatorTrend.targetVal.toFixed(2)})` : ""}
-            </button>
-          </div>
+      {/* ─── TAB 1: EXECUTIVE SMALL MULTIPLES PER SEGMENT ─── */}
+      {activeTab === "segment" ? (
+        <div
+          className={cn(
+            "grid gap-4",
+            segmentCards.length === 1
+              ? "grid-cols-1 max-w-2xl"
+              : "grid-cols-1 md:grid-cols-2 xl:grid-cols-3"
+          )}
+        >
+          {segmentCards.map((card) => (
+            <SegmentExecutiveCard
+              key={card.key}
+              card={card}
+              labels={weekLabels}
+              theme={theme}
+            />
+          ))}
         </div>
-      )}
+      ) : (
+        /* ─── TAB 2 & TAB 3: MULTI-LINE COMPARISON VIEW ─── */
+        <>
+          {/* Indicator Selector Bar (only on Tab 3) */}
+          {activeTab === "indicator" && (
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+              <select
+                value={activeIndicator?.no ?? 1}
+                onChange={(e) => setSelectedIndicatorNo(Number(e.target.value))}
+                className="flex-1 px-3 py-2 bg-[var(--surface-hover)] border border-[var(--border)] rounded-xl text-xs font-semibold text-foreground focus:outline-none focus:border-accent-blue transition-colors"
+              >
+                {segmentFilteredIndicators.map((ind) => (
+                  <option key={ind.no} value={ind.no} className="bg-[var(--surface)] text-foreground">
+                    #{ind.no} [{ind.segmen}] {ind.indikator}
+                  </option>
+                ))}
+              </select>
 
-      {/* Delta Summary Pills (W2 → W4) */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 gap-2.5">
-        {activeSummaryCards.map((card) => {
-          const firstVal = card.vals[0] ?? null;
-          const lastVal = card.vals[card.vals.length - 1] ?? null;
-          const delta = getDeltaBadge(firstVal, lastVal);
-
-          return (
-            <div
-              key={card.name}
-              className="rounded-xl border border-[var(--border)] bg-[var(--surface-hover)]/60 px-3 py-2.5 flex flex-col justify-between gap-1"
-            >
-              <div className="flex items-center justify-between gap-1">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-foreground-muted flex items-center gap-1.5 truncate">
-                  <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: card.color }} />
-                  {card.name}
-                </span>
-                {delta && (
-                  <span
-                    className={cn(
-                      "inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-[10px] font-bold border tabular-nums",
-                      delta.cls
-                    )}
-                  >
-                    {delta.icon === "up" && <ArrowUpRight className="w-2.5 h-2.5" />}
-                    {delta.icon === "down" && <ArrowDownRight className="w-2.5 h-2.5" />}
-                    {delta.icon === "flat" && <Minus className="w-2.5 h-2.5" />}
-                    {isPercentUnit ? delta.text : delta.text.replace("%", "")}
-                  </span>
-                )}
-              </div>
-              <div className="flex items-baseline justify-between gap-1">
-                <span className="text-sm font-black text-foreground tabular-nums">
-                  {lastVal !== null ? `${lastVal.toFixed(2)}${isPercentUnit ? "%" : ""}` : "-"}
-                </span>
-                <span className="text-[10px] text-foreground-muted tabular-nums">
-                  {orderedWeeks[0]?.shortLabel}: {firstVal !== null ? `${firstVal.toFixed(1)}${isPercentUnit ? "%" : ""}` : "-"}
-                </span>
+              <div className="inline-flex items-center p-1 bg-[var(--surface-hover)] border border-[var(--border)] rounded-xl shrink-0">
+                <button
+                  onClick={() => setIndicatorMetricMode("ach")}
+                  className={cn(
+                    "px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer",
+                    indicatorMetricMode === "ach"
+                      ? "bg-accent-blue text-white shadow-sm"
+                      : "text-foreground-muted hover:text-foreground"
+                  )}
+                >
+                  Ach (%)
+                </button>
+                <button
+                  onClick={() => setIndicatorMetricMode("real")}
+                  className={cn(
+                    "px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer",
+                    indicatorMetricMode === "real"
+                      ? "bg-accent-blue text-white shadow-sm"
+                      : "text-foreground-muted hover:text-foreground"
+                  )}
+                >
+                  Realisasi{" "}
+                  {indicatorTrend.targetVal !== null
+                    ? `(T: ${indicatorTrend.targetVal.toFixed(2)})`
+                    : ""}
+                </button>
               </div>
             </div>
-          );
-        })}
-      </div>
+          )}
 
-      {/* Line Chart Canvas */}
-      <div className="h-[290px] w-full relative">
-        <Line data={activeChartData} options={chartOptions} plugins={[ChartDataLabels]} />
-      </div>
+          {/* Delta Summary Pills (W2 → W4) */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            {activeSummaryCards.map((card) => {
+              const firstVal = card.vals[0] ?? null;
+              const lastVal = card.vals[card.vals.length - 1] ?? null;
+              const delta = getDeltaBadge(firstVal, lastVal);
+
+              return (
+                <div
+                  key={card.name}
+                  className="rounded-xl border border-[var(--border)] bg-[var(--surface-hover)]/60 px-3 py-2.5 flex flex-col justify-between gap-1"
+                >
+                  <div className="flex items-center justify-between gap-1">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-foreground-muted flex items-center gap-1.5 truncate">
+                      <span
+                        className="w-2 h-2 rounded-full shrink-0"
+                        style={{ backgroundColor: card.color }}
+                      />
+                      {card.name}
+                    </span>
+                    {delta && (
+                      <span
+                        className={cn(
+                          "inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-[10px] font-bold border tabular-nums",
+                          delta.cls
+                        )}
+                      >
+                        {delta.icon === "up" && <ArrowUpRight className="w-2.5 h-2.5" />}
+                        {delta.icon === "down" && <ArrowDownRight className="w-2.5 h-2.5" />}
+                        {delta.icon === "flat" && <Minus className="w-2.5 h-2.5" />}
+                        {isPercentUnit ? delta.text : delta.text.replace("%", "")}
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex items-baseline justify-between gap-1">
+                    <span className="text-sm font-black text-foreground tabular-nums">
+                      {lastVal !== null
+                        ? `${lastVal.toFixed(2)}${isPercentUnit ? "%" : ""}`
+                        : "-"}
+                    </span>
+                    <span className="text-[10px] text-foreground-muted tabular-nums">
+                      {orderedWeeks[0]?.shortLabel}:{" "}
+                      {firstVal !== null
+                        ? `${firstVal.toFixed(1)}${isPercentUnit ? "%" : ""}`
+                        : "-"}
+                    </span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Line Chart Canvas */}
+          <div className="h-[290px] w-full relative">
+            <Line
+              data={activeMultiLineData}
+              options={multiLineOptions}
+              plugins={[ChartDataLabels]}
+            />
+          </div>
+        </>
+      )}
     </div>
   );
 }
