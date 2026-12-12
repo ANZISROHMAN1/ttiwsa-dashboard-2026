@@ -37,6 +37,7 @@ import {
   Legend,
 } from "chart.js";
 import { useTheme } from "@/components/ThemeProvider";
+import { PerformanceEasternTrendCard } from "@/components/dashboard/PerformanceEasternTrendCard";
 
 ChartJS.register(ArcElement, Tooltip, Legend);
 
@@ -135,6 +136,15 @@ export function PerformanceEasternView({ data }: PerformanceEasternViewProps) {
   const [achFilter, setAchFilter] = useState<"ALL" | "ACH" | "NOT_ACH">("ALL");
   const [displayLimit, setDisplayLimit] = useState<"ALL" | "TOP10">("ALL");
   const [searchQuery, setSearchQuery] = useState("");
+  const [focusedIndicatorNo, setFocusedIndicatorNo] = useState<number | null>(null);
+
+  const handleInspectIndicatorTrend = (indicatorNo: number) => {
+    setFocusedIndicatorNo(indicatorNo);
+    const el = document.getElementById("performance-eastern-trend");
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  };
 
   const currentSummaryList: SegmentSummaryRow[] = useMemo(() => {
     if (data.weekSummaries && data.weekSummaries[selectedPeriod]) {
@@ -973,6 +983,15 @@ export function PerformanceEasternView({ data }: PerformanceEasternViewProps) {
         </div>
       </div>
 
+      {/* ─── Weekly Trend Chart (W2 → W3 → W4) ──────────────────────────────── */}
+      <PerformanceEasternTrendCard
+        data={data}
+        selectedDistrict={selectedDistrict}
+        selectedSegmen={selectedSegmen}
+        focusedIndicatorNo={focusedIndicatorNo}
+        onClearFocusedIndicator={() => setFocusedIndicatorNo(null)}
+      />
+
       {/* ─── Table POV Eastern (Sampai District) with Filters & Controls ─────── */}
       <div className="glass-card p-6 space-y-4">
         {/* Header Bar */}
@@ -1169,8 +1188,16 @@ export function PerformanceEasternView({ data }: PerformanceEasternViewProps) {
                       </div>
                     </td>
                     <td className="px-4 py-3 font-medium text-foreground">
-                      <div className="leading-snug" title={ind.indikator}>
-                        {ind.indikator}
+                      <div className="flex items-center justify-between gap-2 leading-snug" title={ind.indikator}>
+                        <span>{ind.indikator}</span>
+                        <button
+                          type="button"
+                          onClick={() => handleInspectIndicatorTrend(ind.no)}
+                          className="shrink-0 p-1 rounded-md text-foreground-muted/70 hover:text-accent-blue hover:bg-accent-blue/10 transition-colors cursor-pointer"
+                          title={`Lihat grafik trend W2–W4 untuk ${ind.indikator}`}
+                        >
+                          <TrendingUp className="w-3.5 h-3.5" />
+                        </button>
                       </div>
                     </td>
                     <td className="px-3 py-3 text-center whitespace-nowrap">
