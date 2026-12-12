@@ -85,7 +85,7 @@ export function PerformanceEasternTrendCard({
   onClearFocusedIndicator,
 }: PerformanceEasternTrendCardProps) {
   const { theme } = useTheme();
-  const [activeTab, setActiveTab] = useState<TrendTab>("district");
+  const [activeTab, setActiveTab] = useState<TrendTab>("segment");
   const [selectedIndicatorNo, setSelectedIndicatorNo] = useState<number>(
     data.indicators?.[0]?.no ?? 1
   );
@@ -535,18 +535,6 @@ export function PerformanceEasternTrendCard({
         {/* 3 Mode Tabs */}
         <div className="inline-flex items-center p-1 bg-[var(--surface-hover)] border border-[var(--border)] rounded-xl self-start lg:self-auto flex-wrap gap-1">
           <button
-            onClick={() => setActiveTab("district")}
-            className={cn(
-              "px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer",
-              activeTab === "district"
-                ? "bg-accent-blue text-white shadow-sm"
-                : "text-foreground-muted hover:text-foreground"
-            )}
-          >
-            <TrendingUp className="w-3.5 h-3.5" />
-            Eastern & 3 District
-          </button>
-          <button
             onClick={() => setActiveTab("segment")}
             className={cn(
               "px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer",
@@ -557,6 +545,18 @@ export function PerformanceEasternTrendCard({
           >
             <Layers className="w-3.5 h-3.5" />
             Per Segmen
+          </button>
+          <button
+            onClick={() => setActiveTab("district")}
+            className={cn(
+              "px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer",
+              activeTab === "district"
+                ? "bg-accent-blue text-white shadow-sm"
+                : "text-foreground-muted hover:text-foreground"
+            )}
+          >
+            <TrendingUp className="w-3.5 h-3.5" />
+            Eastern & 3 District
           </button>
           <button
             onClick={() => setActiveTab("indicator")}
