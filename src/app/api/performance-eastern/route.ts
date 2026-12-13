@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
 import {
   PERFORMANCE_EASTERN_SHEET_URL,
+  PERFORMANCE_EASTERN_W4_SHEET_URL,
   PERFORMANCE_EASTERN_W3_SHEET_URL,
   PERFORMANCE_EASTERN_W2_SHEET_URL,
-  DB_KPI_EASTERN_SHEET_URL,
 } from "@/lib/constants";
 import { getCachedData, setCachedData } from "@/lib/redisCache";
 import { parsePerformanceEasternCSV } from "@/lib/performanceEasternParser";
@@ -51,7 +51,7 @@ export async function GET(request: Request) {
   try {
     const url = new URL(request.url);
     const refresh = url.searchParams.get("refresh") === "true";
-    const cacheKey = "performance_eastern_data_v5";
+    const cacheKey = "performance_eastern_data_v6";
 
     if (!refresh) {
       // 1. Try In-memory cache first (instant)
@@ -82,8 +82,14 @@ export async function GET(request: Request) {
       );
     }
 
-    const [kpiW4Res, kpiW3Res, kpiW2Res, dbRes] = await Promise.all([
+    const [kpiMainRes, kpiW4Res, kpiW3Res, kpiW2Res] = await Promise.all([
       fetchSheetWithTimeout(PERFORMANCE_EASTERN_SHEET_URL, request.signal),
+      PERFORMANCE_EASTERN_W4_SHEET_URL
+        ? fetchSheetWithTimeout(PERFORMANCE_EASTERN_W4_SHEET_URL, request.signal).catch((err) => {
+            console.warn("KPI W4 fetch warning:", err);
+            return null;
+          })
+        : Promise.resolve(null),
       PERFORMANCE_EASTERN_W3_SHEET_URL
         ? fetchSheetWithTimeout(PERFORMANCE_EASTERN_W3_SHEET_URL, request.signal).catch((err) => {
             console.warn("KPI W3 fetch warning:", err);
@@ -96,17 +102,11 @@ export async function GET(request: Request) {
             return null;
           })
         : Promise.resolve(null),
-      DB_KPI_EASTERN_SHEET_URL
-        ? fetchSheetWithTimeout(DB_KPI_EASTERN_SHEET_URL, request.signal).catch((err) => {
-            console.warn("DB KPI Eastern fetch warning:", err);
-            return null;
-          })
-        : Promise.resolve(null),
     ]);
 
-    if (!kpiW4Res.ok) {
+    if (!kpiMainRes.ok) {
       if (memoryCache) {
-        console.warn(`Performance Eastern sheet returned ${kpiW4Res.status}, serving stale cache`);
+        console.warn(`Performance Eastern sheet returned ${kpiMainRes.status}, serving stale cache`);
         return NextResponse.json(memoryCache.data, {
           headers: {
             "Cache-Control": "public, s-maxage=30, stale-while-revalidate=120",
@@ -115,19 +115,20 @@ export async function GET(request: Request) {
         });
       }
       return NextResponse.json(
-        { error: `Google Sheet fetch failed: ${kpiW4Res.status} ${kpiW4Res.statusText}` },
-        { status: kpiW4Res.status }
+        { error: `Google Sheet fetch failed: ${kpiMainRes.status} ${kpiMainRes.statusText}` },
+        { status: kpiMainRes.status }
       );
     }
 
-    const [csvKpiW4Text, csvKpiW3Text, csvKpiW2Text, csvDbText] = await Promise.all([
-      kpiW4Res.text(),
+    const [csvKpiMainText, csvKpiW4Text, csvKpiW3Text, csvKpiW2Text] = await Promise.all([
+      kpiMainRes.text(),
+      kpiW4Res && kpiW4Res.ok ? kpiW4Res.text() : Promise.resolve(undefined),
       kpiW3Res && kpiW3Res.ok ? kpiW3Res.text() : Promise.resolve(undefined),
       kpiW2Res && kpiW2Res.ok ? kpiW2Res.text() : Promise.resolve(undefined),
-      dbRes && dbRes.ok ? dbRes.text() : Promise.resolve(undefined),
     ]);
 
-    const data = parsePerformanceEasternCSV(csvKpiW4Text, csvDbText, {
+    const data = parsePerformanceEasternCSV(csvKpiMainText, undefined, {
+      W4: csvKpiW4Text,
       W3: csvKpiW3Text,
       W2: csvKpiW2Text,
     });

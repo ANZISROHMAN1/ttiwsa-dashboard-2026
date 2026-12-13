@@ -446,15 +446,24 @@ function parseMultiMonthWeekSheet(csvText: string, defaultMonthRaw: string = "No
 export function parsePerformanceEasternCSV(
   csvText: string,
   _csvDbText?: string,
-  weekSheets?: { W3?: string; W2?: string }
+  weekSheets?: { W4?: string; W3?: string; W2?: string }
 ): PerformanceEasternData {
+  // 1. Parse Mandatory Active Sheet (`KPI` tab) — drives default view & 90 base indicators
+  const parsedMandatory = parseMultiMonthWeekSheet(csvText, "Nov 2026");
+  const mandatoryBucket = Array.from(parsedMandatory.months.values())[0];
+  const mandatoryRows = mandatoryBucket?.rows || [];
+  if (mandatoryRows.length === 0) {
+    throw new Error("Invalid CSV format: no valid KPI rows found in mandatory KPI sheet");
+  }
+
+  // 2. Parse Dedicated Trend Sheets (`KPI W2`, `KPI W3`, `KPI W4`)
   const parsedByWeek: Record<"W2" | "W3" | "W4", ParsedSheetByMonth> = {
-    W4: parseMultiMonthWeekSheet(csvText),
+    W4: weekSheets?.W4 ? parseMultiMonthWeekSheet(weekSheets.W4) : parsedMandatory,
     W3: weekSheets?.W3 ? parseMultiMonthWeekSheet(weekSheets.W3) : { months: new Map() },
     W2: weekSheets?.W2 ? parseMultiMonthWeekSheet(weekSheets.W2) : { months: new Map() },
   };
 
-  // Collect all unique months across W2, W3, W4 and sort chronologically (oldest -> newest)
+  // Collect all unique months across trend sheets W2, W3, W4 and sort chronologically (oldest -> newest)
   const monthMetaMap = new Map<string, NormalizedMonth>();
   for (const wk of ["W2", "W3", "W4"] as const) {
     parsedByWeek[wk].months.forEach((val, key) => {
@@ -465,16 +474,11 @@ export function parsePerformanceEasternCSV(
   }
 
   const sortedMonths = Array.from(monthMetaMap.values()).sort((a, b) => a.sortKey - b.sortKey);
-  if (sortedMonths.length === 0) {
-    throw new Error("Invalid CSV format: no valid KPI rows found");
-  }
 
-  // Build period list: newest month -> oldest month, within each month W4 -> W3 -> W2
-  const availableWeeks: WeekOption[] = [];
+  // Build period maps for trend weeks (W2, W3, W4) across all months
   const weekSummaries: Record<string, SummaryVariations> = {};
   const periodRowsMap = new Map<string, RawPeriodIndicator[]>();
 
-  // First compute chronologically (oldest -> newest) so prevMonth trend arrows are accurate
   let prevStandardSummary: SegmentSummaryRow[] | undefined;
   const chronoPeriodEntries: { option: WeekOption; rows: RawPeriodIndicator[] }[] = [];
 
@@ -503,7 +507,19 @@ export function parsePerformanceEasternCSV(
     }
   }
 
-  // Dropdown order: newest first (e.g., W4 Des -> W3 Des -> W2 Des -> W4 Nov -> W3 Nov -> W2 Nov)
+  // Compute mandatory active sheet summary (using latest trend week as prev comparison if available)
+  const mandatorySummaries = computeSummariesFromRawRows(mandatoryRows, prevStandardSummary);
+  const ACTIVE_KEY = "KPI_ACTIVE";
+  const latestMonthFull = sortedMonths[sortedMonths.length - 1]?.fullLabel || "NOVEMBER 2026";
+  const activeOption: WeekOption = {
+    key: ACTIVE_KEY,
+    label: `REALISASI AKTIF — ${latestMonthFull} (KPI)`,
+  };
+  weekSummaries[ACTIVE_KEY] = mandatorySummaries;
+  periodRowsMap.set(ACTIVE_KEY, mandatoryRows);
+
+  // Dropdown order: Mandatory KPI active first, then trend periods newest -> oldest
+  const availableWeeks: WeekOption[] = [activeOption];
   for (let i = chronoPeriodEntries.length - 1; i >= 0; i--) {
     availableWeeks.push(chronoPeriodEntries[i].option);
   }
@@ -511,7 +527,6 @@ export function parsePerformanceEasternCSV(
   // Build availableMonths chronologically (oldest -> newest) for Monthly Trend charts
   const availableMonths: MonthOption[] = [];
   for (const m of sortedMonths) {
-    // Representative period for a month = latest available week (W4 > W3 > W2)
     let latestPeriodKey = "";
     for (const wk of ["W4", "W3", "W2"] as const) {
       const candidate = `${m.key}__${wk}`;
@@ -531,12 +546,7 @@ export function parsePerformanceEasternCSV(
     }
   }
 
-  // Latest active period becomes default baseline
-  const latestOption = availableWeeks[0];
-  const prevOption = availableWeeks[1] || latestOption;
-  const latestRows = periodRowsMap.get(latestOption.key) || [];
-
-  // Build unified 90 indicators with `weeks` map keyed by every periodKey (e.g. "Nov 2026__W4")
+  // Build unified 90 indicators anchored to Mandatory `KPI` tab + `weeks` map for every periodKey
   const periodLookupMaps = new Map<
     string,
     { byName: Map<string, WeekDistrictMetrics>; byIdx: WeekDistrictMetrics[] }
@@ -551,7 +561,7 @@ export function parsePerformanceEasternCSV(
     periodLookupMaps.set(pKey, { byName, byIdx });
   });
 
-  const indicators: IndicatorRow[] = latestRows.map((base, idx) => {
+  const indicators: IndicatorRow[] = mandatoryRows.map((base, idx) => {
     const weeks: Record<string, WeekDistrictMetrics> = {};
     periodLookupMaps.forEach((lookup, pKey) => {
       const matched = lookup.byName.get(base.indikator) || lookup.byIdx[idx];
@@ -575,17 +585,17 @@ export function parsePerformanceEasternCSV(
     };
   });
 
-  const latestSummaries = weekSummaries[latestOption.key];
+  const prevOption = availableWeeks[1] || activeOption;
 
   return {
     periods: {
       prevPeriod: prevOption.label,
-      currentPeriod: latestOption.label,
+      currentPeriod: activeOption.label,
     },
     availableWeeks,
     availableMonths,
     weekSummaries,
-    summaries: latestSummaries,
+    summaries: mandatorySummaries,
     indicators,
     lastUpdated: new Date().toISOString(),
   };

@@ -370,9 +370,9 @@ export function PerformanceEasternTrendCard({
       }));
     }
 
-    // Weekly mode: pick all weeks belonging to activeMonthKey in W1 -> W2 -> W3 -> W4 order
-    const rawWeeks = (data.availableWeeks || []).filter((w) =>
-      w.month ? w.month === activeMonthKey : true
+    // Weekly mode: pick ONLY dedicated trend weeks (KPI W2, W3, W4) belonging to activeMonthKey
+    const rawWeeks = (data.availableWeeks || []).filter(
+      (w) => Boolean(w.week) && (!w.month || w.month === activeMonthKey)
     );
 
     const weekWeight = (wk: string) => {
