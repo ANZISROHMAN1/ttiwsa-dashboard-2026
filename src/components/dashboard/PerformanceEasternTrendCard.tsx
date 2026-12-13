@@ -351,7 +351,7 @@ export function PerformanceEasternTrendCard({
 }: PerformanceEasternTrendCardProps) {
   const { theme } = useTheme();
   const [activeTab, setActiveTab] = useState<TrendTab>("segment");
-  const [granularity, setGranularity] = useState<TrendGranularity>("weekly");
+  const [granularity, setGranularity] = useState<TrendGranularity>("monthly");
   const [selectedIndicatorNo, setSelectedIndicatorNo] = useState<number>(
     data.indicators?.[0]?.no ?? 1
   );
@@ -902,20 +902,8 @@ export function PerformanceEasternTrendCard({
         </div>
 
         <div className="flex flex-wrap items-center gap-2 self-start xl:self-auto">
-          {/* Weekly vs Monthly Switch */}
+          {/* Monthly (Default) vs Weekly Switch */}
           <div className="inline-flex items-center p-1 bg-[var(--surface-hover)] border border-[var(--border)] rounded-xl">
-            <button
-              onClick={() => setGranularity("weekly")}
-              className={cn(
-                "px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1 cursor-pointer",
-                granularity === "weekly"
-                  ? "bg-emerald-600 text-white shadow-sm"
-                  : "text-foreground-muted hover:text-foreground"
-              )}
-            >
-              <Calendar className="w-3.5 h-3.5" />
-              Mingguan
-            </button>
             <button
               onClick={() => setGranularity("monthly")}
               className={cn(
@@ -927,6 +915,18 @@ export function PerformanceEasternTrendCard({
             >
               <Calendar className="w-3.5 h-3.5" />
               Bulanan ({monthCount})
+            </button>
+            <button
+              onClick={() => setGranularity("weekly")}
+              className={cn(
+                "px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1 cursor-pointer",
+                granularity === "weekly"
+                  ? "bg-emerald-600 text-white shadow-sm"
+                  : "text-foreground-muted hover:text-foreground"
+              )}
+            >
+              <Calendar className="w-3.5 h-3.5" />
+              Mingguan
             </button>
           </div>
 
