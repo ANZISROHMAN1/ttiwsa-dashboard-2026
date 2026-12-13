@@ -450,7 +450,10 @@ export function parsePerformanceEasternCSV(
 ): PerformanceEasternData {
   // 1. Parse Mandatory Active Sheet (`KPI` tab) — drives default view & 90 base indicators
   const parsedMandatory = parseMultiMonthWeekSheet(csvText, "Nov 2026");
-  const mandatoryBucket = Array.from(parsedMandatory.months.values())[0];
+  const mandatoryBuckets = Array.from(parsedMandatory.months.values()).sort(
+    (a, b) => a.meta.sortKey - b.meta.sortKey
+  );
+  const mandatoryBucket = mandatoryBuckets[mandatoryBuckets.length - 1];
   const mandatoryRows = mandatoryBucket?.rows || [];
   if (mandatoryRows.length === 0) {
     throw new Error("Invalid CSV format: no valid KPI rows found in mandatory KPI sheet");
@@ -510,10 +513,13 @@ export function parsePerformanceEasternCSV(
   // Compute mandatory active sheet summary (using latest trend week as prev comparison if available)
   const mandatorySummaries = computeSummariesFromRawRows(mandatoryRows, prevStandardSummary);
   const ACTIVE_KEY = "KPI_ACTIVE";
-  const latestMonthFull = sortedMonths[sortedMonths.length - 1]?.fullLabel || "NOVEMBER 2026";
+  const mandatoryMonthFull =
+    mandatoryBucket?.meta?.fullLabel ||
+    sortedMonths[sortedMonths.length - 1]?.fullLabel ||
+    "NOVEMBER 2026";
   const activeOption: WeekOption = {
     key: ACTIVE_KEY,
-    label: `REALISASI AKTIF — ${latestMonthFull} (KPI)`,
+    label: `REALISASI AKTIF — ${mandatoryMonthFull} (KPI)`,
   };
   weekSummaries[ACTIVE_KEY] = mandatorySummaries;
   periodRowsMap.set(ACTIVE_KEY, mandatoryRows);
