@@ -23,8 +23,9 @@ export interface DistrictRacingItem {
   average: string;
   avgNum?: number;
   indicators: DistrictRacingIndicator[];
+  racingIndicators?: DistrictRacingIndicator[];
 
-  // 65 KPI Total metrics (Evaluasi 65 KPI)
+  // Non-Racing / All KPI Total metrics (from LEADERBOARD NON RACING sheet)
   achieved65?: number;
   notAchieved65?: number;
   na65?: number;

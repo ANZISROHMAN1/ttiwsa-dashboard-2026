@@ -245,7 +245,10 @@ export function PerformanceEasternLeaderboardView({ data }: PerformanceEasternLe
       "Average",
       "Evaluation Mode",
     ];
-    const modeLabel = wisaKpiMode === "racing" ? "Racing KPI" : "Evaluasi 65 KPI";
+    const modeLabel =
+      wisaKpiMode === "racing"
+        ? `Racing KPI (${totalRacingKpis})`
+        : `Non-Racing KPI (${totalAllKpis})`;
     const rows = [headers.join(",")];
     listToExport.forEach((d) => {
       rows.push(
@@ -477,8 +480,8 @@ export function PerformanceEasternLeaderboardView({ data }: PerformanceEasternLe
                   )}
                   title={
                     wisaKpiMode === "racing"
-                      ? `Klik untuk beralih ke Evaluasi ${totalAllKpis} KPI`
-                      : `Klik untuk beralih ke Hanya Racing KPI (${totalRacingKpis})`
+                      ? `Klik untuk beralih ke Non-Racing (${totalAllKpis} KPI)`
+                      : `Klik untuk beralih ke Racing KPI (${totalRacingKpis} KPI)`
                   }
                 >
                   <span
@@ -487,7 +490,7 @@ export function PerformanceEasternLeaderboardView({ data }: PerformanceEasternLe
                       wisaKpiMode === "racing" ? "bg-amber-400" : "bg-teal-400"
                     )}
                   />
-                  {wisaKpiMode === "racing" ? `Racing KPI (${totalRacingKpis})` : `Evaluasi ${totalAllKpis} KPI`}
+                  {wisaKpiMode === "racing" ? `Racing KPI (${totalRacingKpis})` : `Non-Racing (${totalAllKpis} KPI)`}
                 </button>
 
                 {/* Download All KPI Button */}
@@ -805,16 +808,19 @@ export function PerformanceEasternLeaderboardView({ data }: PerformanceEasternLe
 
                       {/* Expandable KPI Indicators Detail */}
                       {isExpanded && (() => {
-                        const indicatorsToDisplay = wisaKpiMode === "racing"
-                          ? item.indicators.filter((ind) => ind.isRacing)
-                          : item.indicators;
+                        const indicatorsToDisplay =
+                          wisaKpiMode === "racing"
+                            ? item.racingIndicators && item.racingIndicators.length > 0
+                              ? item.racingIndicators
+                              : item.indicators.filter((ind) => ind.isRacing)
+                            : item.indicators;
 
                         return (
                           <div className="border-t border-[var(--border)] p-4 bg-[var(--surface)] space-y-3 animate-fade-in">
                             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-[var(--border)]">
                               <div className="font-bold text-sm text-foreground flex items-center gap-2">
                                 <Sparkles className="w-4 h-4 text-accent-blue" />
-                                Rincian {indicatorsToDisplay.length} KPI ({wisaKpiMode === "racing" ? "50 Racing KPI" : "Evaluasi 65 KPI"}): {displayName} ({item.regional})
+                                Rincian {indicatorsToDisplay.length} KPI ({wisaKpiMode === "racing" ? `${totalRacingKpis} Racing KPI` : `Non-Racing ${totalAllKpis} KPI`}): {displayName} ({item.regional})
                               </div>
                               
                               {/* Filter Status Pills inside Detail */}

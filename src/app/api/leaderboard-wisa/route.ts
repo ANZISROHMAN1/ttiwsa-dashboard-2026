@@ -1,5 +1,8 @@
 import { NextResponse } from "next/server";
-import { LEADERBOARD_WISA_SHEET_URL } from "@/lib/constants";
+import {
+  LEADERBOARD_WISA_SHEET_URL,
+  LEADERBOARD_WISA_RACING_SHEET_URL,
+} from "@/lib/constants";
 import { getCachedData, setCachedData } from "@/lib/redisCache";
 import { parseLeaderboardWisaCSV } from "@/lib/leaderboardWisaParser";
 import type { LeaderboardWisaData } from "@/types/leaderboard-wisa";
@@ -46,7 +49,7 @@ export async function GET(request: Request) {
   try {
     const url = new URL(request.url);
     const refresh = url.searchParams.get("refresh") === "true";
-    const cacheKey = "leaderboard_wisa_data_v4";
+    const cacheKey = "leaderboard_wisa_data_v5";
 
     if (!refresh) {
       // 1. Try In-memory cache first (instant)
@@ -77,11 +80,16 @@ export async function GET(request: Request) {
       );
     }
 
-    const response = await fetchSheetWithTimeout(LEADERBOARD_WISA_SHEET_URL, request.signal);
+    const [nonRacingRes, racingRes] = await Promise.all([
+      fetchSheetWithTimeout(LEADERBOARD_WISA_SHEET_URL, request.signal),
+      LEADERBOARD_WISA_RACING_SHEET_URL
+        ? fetchSheetWithTimeout(LEADERBOARD_WISA_RACING_SHEET_URL, request.signal).catch(() => null)
+        : Promise.resolve(null),
+    ]);
 
-    if (!response.ok) {
+    if (!nonRacingRes.ok) {
       if (memoryCache) {
-        console.warn(`Leaderboard WISA sheet returned ${response.status}, serving stale cache`);
+        console.warn(`Leaderboard WISA sheet returned ${nonRacingRes.status}, serving stale cache`);
         return NextResponse.json(memoryCache.data, {
           headers: {
             "Cache-Control": "public, s-maxage=30, stale-while-revalidate=120",
@@ -90,13 +98,14 @@ export async function GET(request: Request) {
         });
       }
       return NextResponse.json(
-        { error: `Google Sheet fetch failed: ${response.status} ${response.statusText}` },
-        { status: response.status }
+        { error: `Google Sheet fetch failed: ${nonRacingRes.status} ${nonRacingRes.statusText}` },
+        { status: nonRacingRes.status }
       );
     }
 
-    const csvText = await response.text();
-    const data = parseLeaderboardWisaCSV(csvText);
+    const nonRacingCsv = await nonRacingRes.text();
+    const racingCsv = racingRes && racingRes.ok ? await racingRes.text() : undefined;
+    const data = parseLeaderboardWisaCSV(nonRacingCsv, racingCsv);
 
     // Update caches
     memoryCache = { data, timestamp: Date.now() };

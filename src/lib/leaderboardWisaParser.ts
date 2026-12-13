@@ -52,16 +52,26 @@ export function isRacingIndicator(indikatorName: string): boolean {
   return !NON_RACING_INDICATOR_PATTERNS.some((p) => p.test(indikatorName));
 }
 
-export function parseLeaderboardWisaCSV(csvText: string): LeaderboardWisaData {
+interface RawDistrictBlock {
+  initialIndex: number;
+  district: string;
+  area: string;
+  regional: string;
+  indicators: DistrictRacingIndicator[];
+}
+
+function parseDistrictRows(csvText: string, markAllRacing?: boolean): {
+  map: Map<string, RawDistrictBlock>;
+  areas: Set<string>;
+  regionals: Set<string>;
+} {
   const rows = parseCSV(csvText);
-  if (rows.length < 2) {
-    return { districts: [], areas: [], regionals: [], totalDistricts: 0 };
-  }
+  const map = new Map<string, RawDistrictBlock>();
+  const areas = new Set<string>();
+  const regionals = new Set<string>();
+  if (rows.length < 2) return { map, areas, regionals };
 
   const dataRows = rows.slice(1);
-  const districtMap = new Map<string, DistrictRacingItem>();
-  const areasSet = new Set<string>();
-  const regionalsSet = new Set<string>();
   let districtCounter = 0;
   let currentArea = "";
   let currentRegional = "";
@@ -78,7 +88,6 @@ export function parseLeaderboardWisaCSV(csvText: string): LeaderboardWisaData {
     const ach = (r[7] || "-").trim();
     const status = (r[8] || "N/A").trim();
 
-    // Propagate / forward-fill District & Regional when merged or omitted in subsequent rows
     if (no === 1) {
       currentArea = rawArea;
       currentRegional = rawRegional;
@@ -95,138 +104,184 @@ export function parseLeaderboardWisaCSV(csvText: string): LeaderboardWisaData {
 
     if (!district || district === "-") return;
 
-    if (area && area !== "-") areasSet.add(area);
-    if (regional && regional !== "-") regionalsSet.add(regional);
+    if (area && area !== "-") areas.add(area);
+    if (regional && regional !== "-") regionals.add(regional);
 
-    if (!districtMap.has(district)) {
+    const key = district.toUpperCase();
+    if (!map.has(key)) {
       districtCounter++;
-      districtMap.set(district, {
-        rank: 0,
+      map.set(key, {
         initialIndex: districtCounter,
         district,
         area,
         regional,
-        achieved: 0,
-        notAchieved: 0,
-        na: 0,
-        total: 0,
-        percent: 0,
-        achRate: "-",
-        average: "0.00%",
         indicators: [],
       });
     }
 
-    const d = districtMap.get(district)!;
-    const isRacing = isRacingIndicator(indikator);
-
-    d.indicators.push({
+    map.get(key)!.indicators.push({
       no,
       indikator,
       target,
       realisasi,
       ach,
       status,
-      isRacing,
+      isRacing: markAllRacing !== undefined ? markAllRacing : isRacingIndicator(indikator),
     });
   });
 
-  const districts = Array.from(districtMap.values())
-    .filter((d) => d.indicators.length >= 30)
-    .map((d) => {
-    // 1. Compute 50 Racing KPI metrics (Official District Racing WISA)
-    const racingIndicators = d.indicators.filter((ind) => ind.isRacing);
-    let racingAch = 0;
-    let racingNotAch = 0;
-    let racingNa = 0;
-    let sumAchRacing = 0;
-    let countAchRacing = 0;
+  return { map, areas, regionals };
+}
 
-    racingIndicators.forEach((ind) => {
-      const sUpper = ind.status.toUpperCase();
-      const realUpper = String(ind.realisasi || "").toUpperCase();
-      const isNoTicketAssurance =
-        (sUpper === "NO TICKET" || realUpper === "NO TICKET") &&
-        ind.indikator.toUpperCase().startsWith("ASR-");
+function scoreIndicatorList(list: DistrictRacingIndicator[]) {
+  let ach = 0;
+  let notAch = 0;
+  let na = 0;
+  let sumAch = 0;
+  let countAch = 0;
 
-      if (sUpper === "ACHIEVED" || sUpper === "ACH" || isNoTicketAssurance) {
-        racingAch++;
-        const cleanAch = String(ind.ach).replace("%", "").replace(",", ".").trim();
-        const num = isNoTicketAssurance && isNaN(parseFloat(cleanAch)) ? 110 : parseFloat(cleanAch);
-        if (!isNaN(num)) {
-          sumAchRacing += Math.min(110, num);
-          countAchRacing++;
-        }
-      } else if (sUpper.includes("NOT") || sUpper === "NOT ACHIEVED") {
-        racingNotAch++;
-      } else {
-        racingNa++;
+  list.forEach((ind) => {
+    const sUpper = ind.status.toUpperCase();
+    const realUpper = String(ind.realisasi || "").toUpperCase();
+    const isNoTicketAssurance =
+      (sUpper === "NO TICKET" || realUpper === "NO TICKET") &&
+      ind.indikator.toUpperCase().startsWith("ASR-");
+
+    if (sUpper === "ACHIEVED" || sUpper === "ACH" || isNoTicketAssurance) {
+      ach++;
+      // Extract leading numeric value even when Ach (%) is formatted like "110.000% (No Ticket)"
+      const match = String(ind.ach).trim().match(/^([0-9]+(?:[.,][0-9]+)?)/);
+      const parsed = match ? parseFloat(match[1].replace(",", ".")) : NaN;
+      const num = isNaN(parsed) && isNoTicketAssurance ? 110 : parsed;
+      if (!isNaN(num)) {
+        sumAch += Math.min(110, num);
+        countAch++;
       }
+    } else if (sUpper.includes("NOT") || sUpper === "NOT ACHIEVED") {
+      notAch++;
+    } else {
+      na++;
+    }
+  });
+
+  const evaluated = ach + notAch;
+  const percent = evaluated > 0 ? (ach / evaluated) * 100 : 0;
+  const achRate = evaluated > 0 ? `${percent.toFixed(2)}%` : "-";
+  const avgNum = countAch > 0 ? sumAch / countAch : 0;
+  const average = `${avgNum.toFixed(2)}%`;
+
+  return {
+    achieved: ach,
+    notAchieved: notAch,
+    na,
+    total: list.length,
+    percent: parseFloat(percent.toFixed(2)),
+    achRate,
+    average,
+    avgNum,
+  };
+}
+
+export function parseLeaderboardWisaCSV(
+  csvText: string,
+  racingCsvText?: string
+): LeaderboardWisaData {
+  const nonRacingParsed = parseDistrictRows(csvText);
+  const racingParsed = racingCsvText ? parseDistrictRows(racingCsvText, true) : null;
+  const hasDedicatedRacing = Boolean(racingParsed && racingParsed.map.size > 0);
+
+  if (nonRacingParsed.map.size === 0 && !hasDedicatedRacing) {
+    return { districts: [], areas: [], regionals: [], totalDistricts: 0 };
+  }
+
+  const areasSet = new Set<string>([
+    ...Array.from(nonRacingParsed.areas),
+    ...(racingParsed ? Array.from(racingParsed.areas) : []),
+  ]);
+  const regionalsSet = new Set<string>([
+    ...Array.from(nonRacingParsed.regionals),
+    ...(racingParsed ? Array.from(racingParsed.regionals) : []),
+  ]);
+
+  // Union of district keys preserving order from dedicated Racing sheet (or Non-Racing sheet)
+  const orderedKeys: string[] = [];
+  const seenKeys = new Set<string>();
+  const primaryOrder = hasDedicatedRacing ? racingParsed!.map : nonRacingParsed.map;
+  primaryOrder.forEach((_, k) => {
+    if (!seenKeys.has(k)) {
+      seenKeys.add(k);
+      orderedKeys.push(k);
+    }
+  });
+  nonRacingParsed.map.forEach((_, k) => {
+    if (!seenKeys.has(k)) {
+      seenKeys.add(k);
+      orderedKeys.push(k);
+    }
+  });
+
+  const districts: DistrictRacingItem[] = [];
+
+  orderedKeys.forEach((key, orderIdx) => {
+    const nrBlock = nonRacingParsed.map.get(key);
+    const rBlock = racingParsed?.map.get(key);
+
+    const nrIndicators = nrBlock?.indicators || [];
+    const rIndicators =
+      hasDedicatedRacing && rBlock && rBlock.indicators.length > 0
+        ? rBlock.indicators
+        : nrIndicators.filter((ind) => ind.isRacing);
+
+    // Filter out malformed/empty rows (must have at least 30 KPIs in either sheet)
+    if (nrIndicators.length < 30 && rIndicators.length < 30) return;
+
+    // Mark exact `isRacing` flag on Non-Racing indicators using dedicated Racing sheet names when available
+    const racingNameSet = hasDedicatedRacing
+      ? new Set(rIndicators.map((ind) => ind.indikator.toUpperCase()))
+      : null;
+
+    const syncedNrIndicators =
+      racingNameSet && nrIndicators.length > 0
+        ? nrIndicators.map((ind) => ({
+            ...ind,
+            isRacing: racingNameSet.has(ind.indikator.toUpperCase()),
+          }))
+        : nrIndicators;
+
+    const racingScore = scoreIndicatorList(rIndicators);
+    const nonRacingScore = scoreIndicatorList(
+      syncedNrIndicators.length > 0 ? syncedNrIndicators : rIndicators
+    );
+
+    const baseMeta = rBlock || nrBlock!;
+
+    districts.push({
+      rank: 0,
+      initialIndex: baseMeta.initialIndex || orderIdx + 1,
+      district: baseMeta.district,
+      area: baseMeta.area,
+      regional: baseMeta.regional,
+      // Dedicated LEADERBOARD RACING metrics (50 KPI Racing)
+      achieved: racingScore.achieved,
+      notAchieved: racingScore.notAchieved,
+      na: racingScore.na,
+      total: racingScore.total || 50,
+      percent: racingScore.percent,
+      achRate: racingScore.achRate,
+      average: racingScore.average,
+      avgNum: racingScore.avgNum,
+      indicators: syncedNrIndicators.length > 0 ? syncedNrIndicators : rIndicators,
+      racingIndicators: rIndicators,
+      // Dedicated LEADERBOARD NON RACING metrics (All / 66 KPI)
+      achieved65: nonRacingScore.achieved,
+      notAchieved65: nonRacingScore.notAchieved,
+      na65: nonRacingScore.na,
+      total65: nonRacingScore.total || 66,
+      percent65: nonRacingScore.percent,
+      achRate65: nonRacingScore.achRate,
+      average65: nonRacingScore.average,
+      avgNum65: nonRacingScore.avgNum,
     });
-
-    const evaluatedRacing = racingAch + racingNotAch;
-    const percentRacing = evaluatedRacing > 0 ? (racingAch / evaluatedRacing) * 100 : 0;
-    const achRateRacing = evaluatedRacing > 0 ? `${percentRacing.toFixed(2)}%` : "-";
-    const avgNumRacing = countAchRacing > 0 ? sumAchRacing / countAchRacing : 0;
-    const averageRacing = `${avgNumRacing.toFixed(2)}%`;
-
-    // 2. Compute All KPI Total metrics (Evaluasi Semua KPI, e.g. 65/67 KPI)
-    let ach65 = 0;
-    let notAch65 = 0;
-    let na65 = 0;
-    let sumAch65 = 0;
-    let countAch65 = 0;
-
-    d.indicators.forEach((ind) => {
-      const sUpper = ind.status.toUpperCase();
-      const realUpper = String(ind.realisasi || "").toUpperCase();
-      const isNoTicketAssurance =
-        (sUpper === "NO TICKET" || realUpper === "NO TICKET") &&
-        ind.indikator.toUpperCase().startsWith("ASR-");
-
-      if (sUpper === "ACHIEVED" || sUpper === "ACH" || isNoTicketAssurance) {
-        ach65++;
-        const cleanAch = String(ind.ach).replace("%", "").replace(",", ".").trim();
-        const num = isNoTicketAssurance && isNaN(parseFloat(cleanAch)) ? 110 : parseFloat(cleanAch);
-        if (!isNaN(num)) {
-          sumAch65 += Math.min(110, num);
-          countAch65++;
-        }
-      } else if (sUpper.includes("NOT") || sUpper === "NOT ACHIEVED") {
-        notAch65++;
-      } else {
-        na65++;
-      }
-    });
-
-    const evaluated65 = ach65 + notAch65;
-    const percent65 = evaluated65 > 0 ? (ach65 / evaluated65) * 100 : 0;
-    const achRate65 = evaluated65 > 0 ? `${percent65.toFixed(2)}%` : "-";
-    const avgNum65 = countAch65 > 0 ? sumAch65 / countAch65 : 0;
-    const average65 = `${avgNum65.toFixed(2)}%`;
-
-    return {
-      ...d,
-      // Default metrics: EXACTLY 50 Racing KPIs matching WISA District Racing!
-      achieved: racingAch,
-      notAchieved: racingNotAch,
-      na: racingNa,
-      total: racingIndicators.length || 50,
-      percent: parseFloat(percentRacing.toFixed(2)),
-      achRate: achRateRacing,
-      average: averageRacing,
-      avgNum: avgNumRacing,
-
-      // Also store 65 KPI metrics
-      achieved65: ach65,
-      notAchieved65: notAch65,
-      na65: na65,
-      total65: d.indicators.length || 65,
-      percent65: parseFloat(percent65.toFixed(2)),
-      achRate65,
-      average65,
-      avgNum65,
-    };
   });
 
   // Sort:
