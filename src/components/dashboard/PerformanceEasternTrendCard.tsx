@@ -15,7 +15,7 @@ import {
   type ChartOptions,
 } from "chart.js";
 import ChartDataLabels from "chartjs-plugin-datalabels";
-import { TrendingUp, Layers, Activity, ArrowUpRight, ArrowDownRight, Minus } from "lucide-react";
+import { TrendingUp, Layers, Activity, ArrowUpRight, ArrowDownRight, Minus, Calendar } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useTheme } from "@/components/ThemeProvider";
 import type { PerformanceEasternData, SegmentSummaryRow } from "@/types/performance-eastern";
@@ -24,14 +24,22 @@ import type { PerformanceEasternData, SegmentSummaryRow } from "@/types/performa
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Title, Tooltip, Legend, Filler);
 
 type TrendTab = "district" | "segment" | "indicator";
+type TrendGranularity = "weekly" | "monthly";
 type DistrictFilterKey = "ALL" | "BOGOR" | "BEKASI" | "KARAWANG";
 
 interface PerformanceEasternTrendCardProps {
   data: PerformanceEasternData;
+  selectedPeriod: string;
   selectedDistrict: DistrictFilterKey;
   selectedSegmen: string;
   focusedIndicatorNo?: number | null;
   onClearFocusedIndicator?: () => void;
+}
+
+interface TrendPoint {
+  periodKey: string;
+  shortLabel: string;
+  fullLabel: string;
 }
 
 const SEGMENT_META: Record<
@@ -90,10 +98,10 @@ interface SegmentExecutiveCardData {
   latestTotal: number | null;
   latestPercent: number | null;
   prevPercent: number | null;
-  latestWeekShort: string;
-  prevWeekShort: string;
-  best: { val: number; week: string } | null;
-  worst: { val: number; week: string } | null;
+  latestPointLabel: string;
+  prevPointLabel: string | null;
+  best: { val: number; point: string } | null;
+  worst: { val: number; point: string } | null;
   avg: number | null;
 }
 
@@ -108,7 +116,7 @@ function SegmentExecutiveCard({
 }) {
   const isDark = theme === "dark";
   const diff =
-    card.latestPercent !== null && card.prevPercent !== null
+    card.latestPercent !== null && card.prevPercent !== null && card.prevPointLabel
       ? parseFloat((card.latestPercent - card.prevPercent).toFixed(2))
       : null;
 
@@ -160,7 +168,7 @@ function SegmentExecutiveCard({
         intersect: false,
       },
       layout: {
-        padding: { top: 24, right: 20, left: 4, bottom: 2 },
+        padding: { top: 24, right: 16, left: 4, bottom: 2 },
       },
       plugins: {
         legend: { display: false },
@@ -187,7 +195,7 @@ function SegmentExecutiveCard({
             return v !== null && v !== undefined;
           },
           align: "top",
-          offset: 5,
+          offset: 6,
           color: card.color,
           font: { size: 10.5, weight: "bold" },
           formatter: (val: any) => {
@@ -199,6 +207,7 @@ function SegmentExecutiveCard({
       },
       scales: {
         x: {
+          offset: true,
           grid: { display: false },
           border: { display: true, color: axisColor, width: 1.5 },
           ticks: {
@@ -208,7 +217,7 @@ function SegmentExecutiveCard({
         },
         y: {
           min: 0,
-          max: 112,
+          max: 114,
           grid: { display: false },
           border: { display: true, color: axisColor, width: 1.5 },
           afterBuildTicks: (axis) => {
@@ -223,6 +232,8 @@ function SegmentExecutiveCard({
       },
     };
   }, [isDark, card.color, card.label]);
+
+  const compactTag = (lbl: string) => lbl.replace(/\s+\d{2}$/, "").replace(" Nov", "").replace(" Des", "");
 
   return (
     <div
@@ -249,12 +260,12 @@ function SegmentExecutiveCard({
           </div>
         </div>
 
-        {/* Center: Ratio + Delta vs Previous Week */}
+        {/* Center: Ratio + Delta vs Previous Period */}
         <div className="col-span-3 flex flex-col items-start justify-center pt-3 space-y-0.5">
           <div className="text-[11px] font-semibold text-foreground-muted tabular-nums whitespace-nowrap">
-            ({card.latestAch ?? 0}/{card.latestTotal ?? 0}) {card.latestWeekShort}
+            ({card.latestAch ?? 0}/{card.latestTotal ?? 0}) {card.latestPointLabel}
           </div>
-          {diff !== null && (
+          {diff !== null && card.prevPointLabel && (
             <div
               className={cn(
                 "text-[11px] font-bold tabular-nums flex items-center gap-0.5 whitespace-nowrap",
@@ -267,7 +278,7 @@ function SegmentExecutiveCard({
             >
               <span>{diff > 0 ? "▲" : diff < 0 ? "▼" : "—"}</span>
               <span>
-                {Math.abs(diff).toFixed(2)} vs {card.prevWeekShort.replace(" Nov", "")}
+                {Math.abs(diff).toFixed(2)} vs {compactTag(card.prevPointLabel)}
               </span>
             </div>
           )}
@@ -282,7 +293,7 @@ function SegmentExecutiveCard({
             </span>
             {card.best && (
               <span className="text-[9.5px] text-foreground-muted/80 ml-0.5">
-                ({card.best.week.replace(" Nov", "")})
+                ({compactTag(card.best.point)})
               </span>
             )}
           </div>
@@ -293,7 +304,7 @@ function SegmentExecutiveCard({
             </span>
             {card.worst && (
               <span className="text-[9.5px] text-foreground-muted/80 ml-0.5">
-                ({card.worst.week.replace(" Nov", "")})
+                ({compactTag(card.worst.point)})
               </span>
             )}
           </div>
@@ -318,6 +329,7 @@ function SegmentExecutiveCard({
 
 export function PerformanceEasternTrendCard({
   data,
+  selectedPeriod,
   selectedDistrict,
   selectedSegmen,
   focusedIndicatorNo,
@@ -325,6 +337,7 @@ export function PerformanceEasternTrendCard({
 }: PerformanceEasternTrendCardProps) {
   const { theme } = useTheme();
   const [activeTab, setActiveTab] = useState<TrendTab>("segment");
+  const [granularity, setGranularity] = useState<TrendGranularity>("weekly");
   const [selectedIndicatorNo, setSelectedIndicatorNo] = useState<number>(
     data.indicators?.[0]?.no ?? 1
   );
@@ -339,36 +352,47 @@ export function PerformanceEasternTrendCard({
     }
   }, [focusedIndicatorNo, onClearFocusedIndicator]);
 
-  // Chronological week order: W2 -> W3 -> W4 (oldest to newest left-to-right)
-  const orderedWeeks = useMemo(() => {
-    const raw =
-      data.availableWeeks && data.availableWeeks.length > 0
-        ? [...data.availableWeeks]
-        : [
-            { key: "W4", label: "REALISASI W4 NOVEMBER 2026" },
-            { key: "W3", label: "REALISASI W3 NOVEMBER 2026" },
-            { key: "W2", label: "REALISASI W2 NOVEMBER 2026" },
-          ];
+  // Determine the active month based on selectedPeriod
+  const activeMonthKey = useMemo(() => {
+    const matched = data.availableWeeks?.find((w) => w.key === selectedPeriod);
+    if (matched?.month) return matched.month;
+    return data.availableMonths?.[data.availableMonths.length - 1]?.key || "Nov 2026";
+  }, [data.availableWeeks, data.availableMonths, selectedPeriod]);
 
-    const orderWeight = (k: string) => {
-      const up = k.toUpperCase();
-      if (up === "FM") return 0;
-      const m = up.match(/^W(\d+)$/);
-      if (m) return parseInt(m[1], 10);
-      return 99;
+  // Chronological trend points: either Weekly (W2 -> W3 -> W4 of active month) OR Monthly (Okt -> Nov -> Des -> ...)
+  const trendPoints: TrendPoint[] = useMemo(() => {
+    if (granularity === "monthly") {
+      const months = data.availableMonths || [];
+      return months.map((m) => ({
+        periodKey: m.latestPeriodKey,
+        shortLabel: m.shortLabel,
+        fullLabel: m.label,
+      }));
+    }
+
+    // Weekly mode: pick all weeks belonging to activeMonthKey in W1 -> W2 -> W3 -> W4 order
+    const rawWeeks = (data.availableWeeks || []).filter((w) =>
+      w.month ? w.month === activeMonthKey : true
+    );
+
+    const weekWeight = (wk: string) => {
+      const m = wk.toUpperCase().match(/W(\d+)/);
+      return m ? parseInt(m[1], 10) : 99;
     };
 
-    return raw
-      .filter((w) => w.key.toUpperCase() !== "FM")
-      .sort((a, b) => orderWeight(a.key) - orderWeight(b.key))
-      .map((w) => ({
-        key: w.key,
-        shortLabel: w.key.toUpperCase().startsWith("W")
-          ? `${w.key.toUpperCase()} Nov`
-          : w.key,
-        fullLabel: w.label,
-      }));
-  }, [data.availableWeeks]);
+    const monthShort = activeMonthKey.split(" ")[0] || "";
+
+    return [...rawWeeks]
+      .sort((a, b) => weekWeight(a.week || a.key) - weekWeight(b.week || b.key))
+      .map((w) => {
+        const wkTag = w.week || w.key;
+        return {
+          periodKey: w.key,
+          shortLabel: monthShort ? `${wkTag} ${monthShort}` : wkTag,
+          fullLabel: w.label,
+        };
+      });
+  }, [granularity, data.availableMonths, data.availableWeeks, activeMonthKey]);
 
   // Indicators filtered by active segment for Tab 3 dropdown
   const segmentFilteredIndicators = useMemo(() => {
@@ -380,15 +404,14 @@ export function PerformanceEasternTrendCard({
     });
   }, [data.indicators, selectedSegmen]);
 
-  // Ensure selectedIndicatorNo stays valid when segment changes
   const activeIndicator = useMemo(() => {
     const found = segmentFilteredIndicators.find((i) => i.no === selectedIndicatorNo);
     return found || segmentFilteredIndicators[0] || data.indicators[0];
   }, [segmentFilteredIndicators, selectedIndicatorNo, data.indicators]);
 
-  // Helper to get summary row for a week & segment
-  const getSummaryRow = (weekKey: string, segmenKey: string): SegmentSummaryRow | undefined => {
-    const list = data.weekSummaries?.[weekKey]?.standard || data.summaries.standard || [];
+  // Helper to get summary row for a periodKey & segment
+  const getSummaryRow = (periodKey: string, segmenKey: string): SegmentSummaryRow | undefined => {
+    const list = data.weekSummaries?.[periodKey]?.standard || data.summaries.standard || [];
     if (segmenKey === "ALL") {
       return list.find((s) => s.segmen.toUpperCase().includes("TOTAL")) || list[list.length - 1];
     }
@@ -414,8 +437,8 @@ export function PerformanceEasternTrendCard({
         ? null
         : (selectedDistrict.toLowerCase() as "bogor" | "bekasi" | "karawang");
 
-    const latestWeek = orderedWeeks[orderedWeeks.length - 1];
-    const prevWeek = orderedWeeks[orderedWeeks.length - 2] || orderedWeeks[0];
+    const latestPt = trendPoints[trendPoints.length - 1];
+    const prevPt = trendPoints.length >= 2 ? trendPoints[trendPoints.length - 2] : null;
 
     return filteredKeys.map((sk): SegmentExecutiveCardData => {
       const meta = SEGMENT_META[sk];
@@ -423,24 +446,24 @@ export function PerformanceEasternTrendCard({
       let latestAch: number | null = null;
       let latestTotal: number | null = null;
 
-      orderedWeeks.forEach((w, idx) => {
-        const row = getSummaryRow(w.key, sk);
+      trendPoints.forEach((pt, idx) => {
+        const row = getSummaryRow(pt.periodKey, sk);
         const metric = distKey ? row?.districts?.[distKey] : row?.currentMonth;
         const pct = parseNumVal(metric?.percent);
         values.push(pct);
 
-        if (idx === orderedWeeks.length - 1) {
+        if (idx === trendPoints.length - 1) {
           latestAch = parseNumVal(metric?.ach);
           latestTotal = parseNumVal(metric?.total);
         }
       });
 
       const validEntries = values
-        .map((v, i) => (v !== null ? { val: v, week: orderedWeeks[i]?.shortLabel || "" } : null))
-        .filter((x): x is { val: number; week: string } => x !== null);
+        .map((v, i) => (v !== null ? { val: v, point: trendPoints[i]?.shortLabel || "" } : null))
+        .filter((x): x is { val: number; point: string } => x !== null);
 
-      let best: { val: number; week: string } | null = null;
-      let worst: { val: number; week: string } | null = null;
+      let best: { val: number; point: string } | null = null;
+      let worst: { val: number; point: string } | null = null;
       let avg: number | null = null;
 
       if (validEntries.length > 0) {
@@ -459,25 +482,25 @@ export function PerformanceEasternTrendCard({
         latestTotal,
         latestPercent: values[values.length - 1] ?? null,
         prevPercent: values.length >= 2 ? values[values.length - 2] ?? null : null,
-        latestWeekShort: latestWeek?.shortLabel || "W4 Nov",
-        prevWeekShort: prevWeek?.shortLabel || "W3 Nov",
+        latestPointLabel: latestPt?.shortLabel || "-",
+        prevPointLabel: prevPt?.shortLabel || null,
         best,
         worst,
         avg,
       };
     });
-  }, [orderedWeeks, selectedDistrict, selectedSegmen, data]);
+  }, [trendPoints, selectedDistrict, selectedSegmen, data]);
 
   // ─── TAB 2 DATA: Eastern & 3 District Trend ─────────────────────────────────
   const districtTrend = useMemo(() => {
-    const labels = orderedWeeks.map((w) => w.shortLabel);
+    const labels = trendPoints.map((pt) => pt.shortLabel);
     const easternVals: (number | null)[] = [];
     const bogorVals: (number | null)[] = [];
     const bekasiVals: (number | null)[] = [];
     const karawangVals: (number | null)[] = [];
 
-    orderedWeeks.forEach((w) => {
-      const row = getSummaryRow(w.key, selectedSegmen);
+    trendPoints.forEach((pt) => {
+      const row = getSummaryRow(pt.periodKey, selectedSegmen);
       easternVals.push(parseNumVal(row?.currentMonth?.percent));
       bogorVals.push(parseNumVal(row?.districts?.bogor?.percent));
       bekasiVals.push(parseNumVal(row?.districts?.bekasi?.percent));
@@ -550,11 +573,11 @@ export function PerformanceEasternTrendCard({
     ];
 
     return { chartData: { labels, datasets }, summaryCards };
-  }, [orderedWeeks, selectedSegmen, selectedDistrict, data]);
+  }, [trendPoints, selectedSegmen, selectedDistrict, data]);
 
   // ─── TAB 3 DATA: Single Indicator Trend ────────────────────────────────────
   const indicatorTrend = useMemo(() => {
-    const labels = orderedWeeks.map((w) => w.shortLabel);
+    const labels = trendPoints.map((pt) => pt.shortLabel);
     if (!activeIndicator) {
       return { chartData: { labels, datasets: [] }, summaryCards: [], targetVal: null as number | null };
     }
@@ -565,8 +588,8 @@ export function PerformanceEasternTrendCard({
     const karawangVals: (number | null)[] = [];
     const targetVals: (number | null)[] = [];
 
-    orderedWeeks.forEach((w) => {
-      const wm = activeIndicator.weeks?.[w.key];
+    trendPoints.forEach((pt) => {
+      const wm = activeIndicator.weeks?.[pt.periodKey];
       const e = wm?.eastern || activeIndicator.eastern;
       const b = wm?.bogor || activeIndicator.bogor;
       const bk = wm?.bekasi || activeIndicator.bekasi;
@@ -661,7 +684,7 @@ export function PerformanceEasternTrendCard({
       summaryCards,
       targetVal: parseNumVal(activeIndicator.target),
     };
-  }, [orderedWeeks, activeIndicator, indicatorMetricMode, theme]);
+  }, [trendPoints, activeIndicator, indicatorMetricMode, theme]);
 
   const activeMultiLineData =
     activeTab === "district" ? districtTrend.chartData : indicatorTrend.chartData;
@@ -736,6 +759,7 @@ export function PerformanceEasternTrendCard({
       },
       scales: {
         x: {
+          offset: true,
           grid: { display: false },
           ticks: {
             color: textColor,
@@ -756,26 +780,29 @@ export function PerformanceEasternTrendCard({
     };
   }, [theme, isPercentUnit, activeTab]);
 
-  if (orderedWeeks.length < 2) return null;
+  if (trendPoints.length === 0) return null;
 
-  const weekLabels = orderedWeeks.map((w) => w.shortLabel);
+  const pointLabels = trendPoints.map((pt) => pt.shortLabel);
+  const monthCount = data.availableMonths?.length || 1;
 
   return (
     <div id="performance-eastern-trend" className="glass-card p-6 space-y-5">
-      {/* Header & Tab Switcher */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3 border-b border-[var(--border)]">
+      {/* Header & Controls */}
+      <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3 pb-3 border-b border-[var(--border)]">
         <div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
             <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-accent-blue/10 text-accent-blue border border-accent-blue/25 uppercase">
-              Weekly Trend Analysis
+              {granularity === "weekly" ? "Weekly Trend Analysis" : "Monthly Trend Analysis"}
             </span>
             <span className="text-xs text-foreground-muted font-medium">
-              {weekLabels.join(" → ")}
+              {pointLabels.join(" → ")}
             </span>
           </div>
           <h3 className="text-base font-bold text-foreground mt-1 flex items-center gap-2">
             <TrendingUp className="w-4 h-4 text-accent-blue" />
-            Grafik Trend Pencapaian Mingguan
+            {granularity === "weekly"
+              ? `Grafik Trend Mingguan (${activeMonthKey})`
+              : "Grafik Trend Bulanan"}
           </h3>
           <p className="text-xs text-foreground-muted mt-0.5">
             {activeTab === "segment" &&
@@ -783,50 +810,90 @@ export function PerformanceEasternTrendCard({
             {activeTab === "district" &&
               `Perbandingan tren Eastern & 3 District (${selectedSegmen === "ALL" ? "Semua Segmen" : `Segmen ${selectedSegmen}`}).`}
             {activeTab === "indicator" &&
-              `Tren mingguan indikator #${activeIndicator?.no ?? "-"} — ${activeIndicator?.indikator ?? "-"}.`}
+              `Tren indikator #${activeIndicator?.no ?? "-"} — ${activeIndicator?.indikator ?? "-"}.`}
           </p>
         </div>
 
-        {/* 3 Mode Tabs */}
-        <div className="inline-flex items-center p-1 bg-[var(--surface-hover)] border border-[var(--border)] rounded-xl self-start lg:self-auto flex-wrap gap-1">
-          <button
-            onClick={() => setActiveTab("segment")}
-            className={cn(
-              "px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer",
-              activeTab === "segment"
-                ? "bg-accent-blue text-white shadow-sm"
-                : "text-foreground-muted hover:text-foreground"
-            )}
-          >
-            <Layers className="w-3.5 h-3.5" />
-            Per Segmen
-          </button>
-          <button
-            onClick={() => setActiveTab("district")}
-            className={cn(
-              "px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer",
-              activeTab === "district"
-                ? "bg-accent-blue text-white shadow-sm"
-                : "text-foreground-muted hover:text-foreground"
-            )}
-          >
-            <TrendingUp className="w-3.5 h-3.5" />
-            Eastern & 3 District
-          </button>
-          <button
-            onClick={() => setActiveTab("indicator")}
-            className={cn(
-              "px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer",
-              activeTab === "indicator"
-                ? "bg-accent-blue text-white shadow-sm"
-                : "text-foreground-muted hover:text-foreground"
-            )}
-          >
-            <Activity className="w-3.5 h-3.5" />
-            Per Indikator (90 KPI)
-          </button>
+        <div className="flex flex-wrap items-center gap-2 self-start xl:self-auto">
+          {/* Weekly vs Monthly Switch */}
+          <div className="inline-flex items-center p-1 bg-[var(--surface-hover)] border border-[var(--border)] rounded-xl">
+            <button
+              onClick={() => setGranularity("weekly")}
+              className={cn(
+                "px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1 cursor-pointer",
+                granularity === "weekly"
+                  ? "bg-emerald-600 text-white shadow-sm"
+                  : "text-foreground-muted hover:text-foreground"
+              )}
+            >
+              <Calendar className="w-3.5 h-3.5" />
+              Mingguan
+            </button>
+            <button
+              onClick={() => setGranularity("monthly")}
+              className={cn(
+                "px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1 cursor-pointer",
+                granularity === "monthly"
+                  ? "bg-emerald-600 text-white shadow-sm"
+                  : "text-foreground-muted hover:text-foreground"
+              )}
+            >
+              <Calendar className="w-3.5 h-3.5" />
+              Bulanan ({monthCount})
+            </button>
+          </div>
+
+          {/* 3 Mode Tabs */}
+          <div className="inline-flex items-center p-1 bg-[var(--surface-hover)] border border-[var(--border)] rounded-xl flex-wrap gap-1">
+            <button
+              onClick={() => setActiveTab("segment")}
+              className={cn(
+                "px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer",
+                activeTab === "segment"
+                  ? "bg-accent-blue text-white shadow-sm"
+                  : "text-foreground-muted hover:text-foreground"
+              )}
+            >
+              <Layers className="w-3.5 h-3.5" />
+              Per Segmen
+            </button>
+            <button
+              onClick={() => setActiveTab("district")}
+              className={cn(
+                "px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer",
+                activeTab === "district"
+                  ? "bg-accent-blue text-white shadow-sm"
+                  : "text-foreground-muted hover:text-foreground"
+              )}
+            >
+              <TrendingUp className="w-3.5 h-3.5" />
+              Eastern & 3 District
+            </button>
+            <button
+              onClick={() => setActiveTab("indicator")}
+              className={cn(
+                "px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer",
+                activeTab === "indicator"
+                  ? "bg-accent-blue text-white shadow-sm"
+                  : "text-foreground-muted hover:text-foreground"
+              )}
+            >
+              <Activity className="w-3.5 h-3.5" />
+              Per Indikator (90 KPI)
+            </button>
+          </div>
         </div>
       </div>
+
+      {/* Info Banner if Monthly Mode only has 1 month so far */}
+      {granularity === "monthly" && monthCount < 2 && (
+        <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-2.5 text-xs text-amber-700 dark:text-amber-300 flex items-center gap-2">
+          <Calendar className="w-4 h-4 shrink-0" />
+          <span>
+            Saat ini baru terdeteksi <strong>1 bulan ({pointLabels[0]})</strong> dari kolom <code>BULAN</code>. Tambahkan baris bulan baru (misal <code>Okt 2026</code> / <code>Des 2026</code>) di sheet <strong>KPI W4 / W3 / W2</strong> maka garis tren bulanan akan otomatis muncul.
+          </span>
+        </div>
+      )}
 
       {/* ─── TAB 1: EXECUTIVE SMALL MULTIPLES PER SEGMENT ─── */}
       {activeTab === "segment" ? (
@@ -842,7 +909,7 @@ export function PerformanceEasternTrendCard({
             <SegmentExecutiveCard
               key={card.key}
               card={card}
-              labels={weekLabels}
+              labels={pointLabels}
               theme={theme}
             />
           ))}
@@ -895,12 +962,12 @@ export function PerformanceEasternTrendCard({
             </div>
           )}
 
-          {/* Delta Summary Pills (W2 → W4) */}
+          {/* Delta Summary Pills */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
             {activeSummaryCards.map((card) => {
               const firstVal = card.vals[0] ?? null;
               const lastVal = card.vals[card.vals.length - 1] ?? null;
-              const delta = getDeltaBadge(firstVal, lastVal);
+              const delta = trendPoints.length >= 2 ? getDeltaBadge(firstVal, lastVal) : null;
 
               return (
                 <div
@@ -936,7 +1003,7 @@ export function PerformanceEasternTrendCard({
                         : "-"}
                     </span>
                     <span className="text-[10px] text-foreground-muted tabular-nums">
-                      {orderedWeeks[0]?.shortLabel}:{" "}
+                      {trendPoints[0]?.shortLabel}:{" "}
                       {firstVal !== null
                         ? `${firstVal.toFixed(1)}${isPercentUnit ? "%" : ""}`
                         : "-"}

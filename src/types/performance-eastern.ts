@@ -59,6 +59,15 @@ export interface IndicatorRow {
 export interface WeekOption {
   key: string;
   label: string;
+  month?: string;
+  week?: string;
+}
+
+export interface MonthOption {
+  key: string;
+  label: string;
+  shortLabel: string;
+  latestPeriodKey: string;
 }
 
 export interface PerformanceEasternData {
@@ -67,6 +76,7 @@ export interface PerformanceEasternData {
     currentPeriod: string;
   };
   availableWeeks?: WeekOption[];
+  availableMonths?: MonthOption[];
   weekSummaries?: Record<string, SummaryVariations>;
   summaries: SummaryVariations;
   indicators: IndicatorRow[];

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import type {
@@ -130,6 +130,16 @@ export function PerformanceEasternView({ data }: PerformanceEasternViewProps) {
   const selectedVariation: SummaryVariationKey = "standard";
   const defaultPeriod = data.availableWeeks?.[0]?.key || "W4";
   const [selectedPeriod, setSelectedPeriod] = useState<string>(defaultPeriod);
+
+  useEffect(() => {
+    if (
+      data.availableWeeks &&
+      data.availableWeeks.length > 0 &&
+      !data.availableWeeks.some((w) => w.key === selectedPeriod)
+    ) {
+      setSelectedPeriod(data.availableWeeks[0].key);
+    }
+  }, [data.availableWeeks, selectedPeriod]);
   const [selectedDistrict, setSelectedDistrict] = useState<DistrictFilterKey>("ALL");
   const [selectedSegmen, setSelectedSegmen] = useState<string>("ALL");
   const [racingFilter, setRacingFilter] = useState<"ALL" | "RACING" | "NON_RACING">("ALL");
@@ -983,9 +993,10 @@ export function PerformanceEasternView({ data }: PerformanceEasternViewProps) {
         </div>
       </div>
 
-      {/* ─── Weekly Trend Chart (W2 → W3 → W4) ──────────────────────────────── */}
+      {/* ─── Weekly & Monthly Trend Chart ───────────────────────────────────── */}
       <PerformanceEasternTrendCard
         data={data}
+        selectedPeriod={selectedPeriod}
         selectedDistrict={selectedDistrict}
         selectedSegmen={selectedSegmen}
         focusedIndicatorNo={focusedIndicatorNo}
