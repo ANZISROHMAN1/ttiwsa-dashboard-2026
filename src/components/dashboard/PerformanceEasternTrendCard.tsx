@@ -15,7 +15,17 @@ import {
   type ChartOptions,
 } from "chart.js";
 import ChartDataLabels from "chartjs-plugin-datalabels";
-import { TrendingUp, Layers, Activity, ArrowUpRight, ArrowDownRight, Minus, Calendar } from "lucide-react";
+import {
+  TrendingUp,
+  Layers,
+  Activity,
+  ArrowUpRight,
+  ArrowDownRight,
+  Minus,
+  Calendar,
+  Filter,
+  RotateCcw,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useTheme } from "@/components/ThemeProvider";
 import type { PerformanceEasternData, SegmentSummaryRow } from "@/types/performance-eastern";
@@ -32,6 +42,8 @@ interface PerformanceEasternTrendCardProps {
   selectedPeriod: string;
   selectedDistrict: DistrictFilterKey;
   selectedSegmen: string;
+  onDistrictChange?: (district: DistrictFilterKey) => void;
+  onSegmenChange?: (segmen: string) => void;
   focusedIndicatorNo?: number | null;
   onClearFocusedIndicator?: () => void;
 }
@@ -332,6 +344,8 @@ export function PerformanceEasternTrendCard({
   selectedPeriod,
   selectedDistrict,
   selectedSegmen,
+  onDistrictChange,
+  onSegmenChange,
   focusedIndicatorNo,
   onClearFocusedIndicator,
 }: PerformanceEasternTrendCardProps) {
@@ -343,6 +357,27 @@ export function PerformanceEasternTrendCard({
   );
   const [indicatorMetricMode, setIndicatorMetricMode] = useState<"ach" | "real">("ach");
 
+  // Local trend period controls (auto-synced when top PERIODE changes, overridable in-card)
+  const latestTrendMonthKey =
+    data.availableMonths?.[data.availableMonths.length - 1]?.key || "Nov 2026";
+  const [selectedTrendMonth, setSelectedTrendMonth] = useState<string>(latestTrendMonthKey);
+  const [weekCutoff, setWeekCutoff] = useState<string>("ALL");
+  const [selectedMonthlyKeys, setSelectedMonthlyKeys] = useState<string[]>([]);
+
+  // Auto-sync month & week cutoff when user changes top PERIODE dropdown
+  useEffect(() => {
+    const matched = data.availableWeeks?.find((w) => w.key === selectedPeriod);
+    if (matched?.week) {
+      if (matched.month) {
+        setSelectedTrendMonth(matched.month);
+      }
+      setWeekCutoff(matched.week);
+    } else {
+      setSelectedTrendMonth(latestTrendMonthKey);
+      setWeekCutoff("ALL");
+    }
+  }, [selectedPeriod, data.availableWeeks, latestTrendMonthKey]);
+
   // Jump to indicator tab if user clicked a row in the table
   useEffect(() => {
     if (focusedIndicatorNo !== null && focusedIndicatorNo !== undefined) {
@@ -352,47 +387,87 @@ export function PerformanceEasternTrendCard({
     }
   }, [focusedIndicatorNo, onClearFocusedIndicator]);
 
-  // Determine the active month based on selectedPeriod
+  // Active month for Weekly mode
   const activeMonthKey = useMemo(() => {
-    const matched = data.availableWeeks?.find((w) => w.key === selectedPeriod);
-    if (matched?.month) return matched.month;
-    return data.availableMonths?.[data.availableMonths.length - 1]?.key || "Nov 2026";
-  }, [data.availableWeeks, data.availableMonths, selectedPeriod]);
+    const exists = data.availableMonths?.some((m) => m.key === selectedTrendMonth);
+    if (exists) return selectedTrendMonth;
+    return latestTrendMonthKey;
+  }, [data.availableMonths, selectedTrendMonth, latestTrendMonthKey]);
 
-  // Chronological trend points: either Weekly (W2 -> W3 -> W4 of active month) OR Monthly (Okt -> Nov -> Des -> ...)
+  // All chronological weeks for activeMonthKey (for rendering week filter pills)
+  const allMonthWeeks = useMemo(() => {
+    const rawWeeks = (data.availableWeeks || []).filter(
+      (w) => Boolean(w.week) && (!w.month || w.month === activeMonthKey)
+    );
+    const weekWeight = (wk: string) => {
+      const m = wk.toUpperCase().match(/W(\d+)/);
+      return m ? parseInt(m[1], 10) : 99;
+    };
+    return [...rawWeeks].sort(
+      (a, b) => weekWeight(a.week || a.key) - weekWeight(b.week || b.key)
+    );
+  }, [data.availableWeeks, activeMonthKey]);
+
+  // Chronological trend points: either Weekly (W2 -> W3 -> W4 of active month, sliced by weekCutoff) OR Monthly
   const trendPoints: TrendPoint[] = useMemo(() => {
     if (granularity === "monthly") {
       const months = data.availableMonths || [];
-      return months.map((m) => ({
+      const filteredMonths =
+        selectedMonthlyKeys.length > 0
+          ? months.filter((m) => selectedMonthlyKeys.includes(m.key))
+          : months;
+      const effective = filteredMonths.length > 0 ? filteredMonths : months;
+      return effective.map((m) => ({
         periodKey: m.latestPeriodKey,
         shortLabel: m.shortLabel,
         fullLabel: m.label,
       }));
     }
 
-    // Weekly mode: pick ONLY dedicated trend weeks (KPI W2, W3, W4) belonging to activeMonthKey
-    const rawWeeks = (data.availableWeeks || []).filter(
-      (w) => Boolean(w.week) && (!w.month || w.month === activeMonthKey)
-    );
-
     const weekWeight = (wk: string) => {
       const m = wk.toUpperCase().match(/W(\d+)/);
       return m ? parseInt(m[1], 10) : 99;
     };
 
+    const cutoffWeight = weekCutoff !== "ALL" ? weekWeight(weekCutoff) : 99;
+    const filteredWeeks = allMonthWeeks.filter(
+      (w) => weekWeight(w.week || w.key) <= cutoffWeight
+    );
+    const effectiveWeeks = filteredWeeks.length > 0 ? filteredWeeks : allMonthWeeks;
     const monthShort = activeMonthKey.split(" ")[0] || "";
 
-    return [...rawWeeks]
-      .sort((a, b) => weekWeight(a.week || a.key) - weekWeight(b.week || b.key))
-      .map((w) => {
-        const wkTag = w.week || w.key;
-        return {
-          periodKey: w.key,
-          shortLabel: monthShort ? `${wkTag} ${monthShort}` : wkTag,
-          fullLabel: w.label,
-        };
-      });
-  }, [granularity, data.availableMonths, data.availableWeeks, activeMonthKey]);
+    return effectiveWeeks.map((w) => {
+      const wkTag = w.week || w.key;
+      return {
+        periodKey: w.key,
+        shortLabel: monthShort ? `${wkTag} ${monthShort}` : wkTag,
+        fullLabel: w.label,
+      };
+    });
+  }, [granularity, data.availableMonths, selectedMonthlyKeys, allMonthWeeks, weekCutoff, activeMonthKey]);
+
+  const toggleMonthlyKey = (monthKey: string) => {
+    setSelectedMonthlyKeys((prev) => {
+      if (prev.includes(monthKey)) {
+        return prev.filter((k) => k !== monthKey);
+      }
+      return [...prev, monthKey];
+    });
+  };
+
+  const hasActiveTrendFilter =
+    selectedDistrict !== "ALL" ||
+    selectedSegmen !== "ALL" ||
+    (granularity === "weekly" && weekCutoff !== "ALL") ||
+    (granularity === "monthly" && selectedMonthlyKeys.length > 0);
+
+  const handleResetTrendFilters = () => {
+    onDistrictChange?.("ALL");
+    onSegmenChange?.("ALL");
+    setWeekCutoff("ALL");
+    setSelectedMonthlyKeys([]);
+    setSelectedTrendMonth(latestTrendMonthKey);
+  };
 
   // Indicators filtered by active segment for Tab 3 dropdown
   const segmentFilteredIndicators = useMemo(() => {
@@ -883,6 +958,166 @@ export function PerformanceEasternTrendCard({
             </button>
           </div>
         </div>
+      </div>
+
+      {/* ─── Built-in Interactive Filter Bar (Synced with Page Filters) ─── */}
+      <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-hover)]/45 px-3.5 py-2.5 flex flex-wrap items-center gap-x-4 gap-y-2">
+        <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-foreground-muted">
+          <Filter className="w-3.5 h-3.5 text-accent-blue" />
+          <span>Filter Trend:</span>
+        </div>
+
+        {/* District Quick Filter */}
+        {onDistrictChange && (
+          <div className="flex items-center gap-1 flex-wrap">
+            <span className="text-[10px] font-semibold text-foreground-muted mr-0.5">District:</span>
+            {(
+              [
+                { key: "ALL", label: "Eastern" },
+                { key: "BOGOR", label: "Bogor" },
+                { key: "BEKASI", label: "Bekasi" },
+                { key: "KARAWANG", label: "Karawang" },
+              ] as const
+            ).map((d) => (
+              <button
+                key={d.key}
+                onClick={() => onDistrictChange(d.key)}
+                className={cn(
+                  "px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer",
+                  selectedDistrict === d.key
+                    ? "bg-accent-blue text-white shadow-xs"
+                    : "bg-[var(--surface)] text-foreground-muted hover:text-foreground border border-[var(--border)]"
+                )}
+              >
+                {d.label}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {/* Segmen Quick Filter */}
+        {onSegmenChange && (
+          <div className="flex items-center gap-1 flex-wrap">
+            <span className="text-[10px] font-semibold text-foreground-muted mr-0.5">Segmen:</span>
+            {(
+              [
+                { key: "ALL", label: "Semua" },
+                { key: "CNOP", label: "CNOP" },
+                { key: "WSA", label: "WSA" },
+                { key: "NETWORK", label: "Network" },
+                { key: "OLO", label: "OLO" },
+                { key: "EBIS", label: "Enterprise" },
+              ] as const
+            ).map((s) => (
+              <button
+                key={s.key}
+                onClick={() => onSegmenChange(s.key)}
+                className={cn(
+                  "px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer",
+                  selectedSegmen === s.key
+                    ? "bg-accent-blue text-white shadow-xs"
+                    : "bg-[var(--surface)] text-foreground-muted hover:text-foreground border border-[var(--border)]"
+                )}
+              >
+                {s.label}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {/* Period / Month / Week Filter */}
+        {granularity === "weekly" ? (
+          <div className="flex items-center gap-1.5 flex-wrap">
+            {(data.availableMonths?.length || 0) > 1 && (
+              <select
+                value={activeMonthKey}
+                onChange={(e) => {
+                  setSelectedTrendMonth(e.target.value);
+                  setWeekCutoff("ALL");
+                }}
+                className="px-2 py-1 rounded-lg text-[11px] font-bold bg-[var(--surface)] text-foreground border border-[var(--border)] focus:outline-none focus:border-accent-blue cursor-pointer"
+              >
+                {(data.availableMonths || []).map((m) => (
+                  <option key={m.key} value={m.key} className="bg-[var(--surface)] text-foreground">
+                    {m.label}
+                  </option>
+                ))}
+              </select>
+            )}
+            <span className="text-[10px] font-semibold text-foreground-muted">Minggu:</span>
+            <button
+              onClick={() => setWeekCutoff("ALL")}
+              className={cn(
+                "px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer",
+                weekCutoff === "ALL"
+                  ? "bg-emerald-600 text-white shadow-xs"
+                  : "bg-[var(--surface)] text-foreground-muted hover:text-foreground border border-[var(--border)]"
+              )}
+            >
+              Semua
+            </button>
+            {allMonthWeeks.map((w) => {
+              const wk = w.week || w.key;
+              return (
+                <button
+                  key={w.key}
+                  onClick={() => setWeekCutoff(wk)}
+                  className={cn(
+                    "px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer",
+                    weekCutoff === wk
+                      ? "bg-emerald-600 text-white shadow-xs"
+                      : "bg-[var(--surface)] text-foreground-muted hover:text-foreground border border-[var(--border)]"
+                  )}
+                >
+                  s.d. {wk}
+                </button>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="flex items-center gap-1 flex-wrap">
+            <span className="text-[10px] font-semibold text-foreground-muted mr-0.5">Bulan:</span>
+            <button
+              onClick={() => setSelectedMonthlyKeys([])}
+              className={cn(
+                "px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer",
+                selectedMonthlyKeys.length === 0
+                  ? "bg-emerald-600 text-white shadow-xs"
+                  : "bg-[var(--surface)] text-foreground-muted hover:text-foreground border border-[var(--border)]"
+              )}
+            >
+              Semua ({monthCount})
+            </button>
+            {(data.availableMonths || []).map((m) => {
+              const active = selectedMonthlyKeys.includes(m.key);
+              return (
+                <button
+                  key={m.key}
+                  onClick={() => toggleMonthlyKey(m.key)}
+                  className={cn(
+                    "px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer",
+                    active
+                      ? "bg-emerald-600 text-white shadow-xs"
+                      : "bg-[var(--surface)] text-foreground-muted hover:text-foreground border border-[var(--border)]"
+                  )}
+                >
+                  {m.shortLabel}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {/* One-Click Reset */}
+        {hasActiveTrendFilter && (
+          <button
+            onClick={handleResetTrendFilters}
+            className="ml-auto px-2.5 py-1 rounded-lg text-[11px] font-bold text-rose-500 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/25 transition-all flex items-center gap-1 cursor-pointer"
+          >
+            <RotateCcw className="w-3 h-3" />
+            Reset
+          </button>
+        )}
       </div>
 
       {/* Info Banner if Monthly Mode only has 1 month so far */}

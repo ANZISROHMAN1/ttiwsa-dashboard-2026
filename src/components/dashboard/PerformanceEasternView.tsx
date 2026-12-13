@@ -999,6 +999,8 @@ export function PerformanceEasternView({ data }: PerformanceEasternViewProps) {
         selectedPeriod={selectedPeriod}
         selectedDistrict={selectedDistrict}
         selectedSegmen={selectedSegmen}
+        onDistrictChange={setSelectedDistrict}
+        onSegmenChange={setSelectedSegmen}
         focusedIndicatorNo={focusedIndicatorNo}
         onClearFocusedIndicator={() => setFocusedIndicatorNo(null)}
       />
