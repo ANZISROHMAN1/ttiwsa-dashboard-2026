@@ -1,9 +1,9 @@
 export interface SpecialCategoryMonthlyBreakdown {
   month: string;
   points: number;
-  score: number;
-  achievement: number;
-  bonus: number;
+  score: number | null;
+  achievement: number | null;
+  bonus: number | null;
   bonusDetail?: {
     sitePremium?: number;
     bonusScore?: number;
@@ -16,7 +16,7 @@ export interface SpecialCategoryLeaderboardItem {
   displayName: string;
   area_tif: string;
   totalPoints: number;
-  totalScore: number;
+  totalScore: number | null;
   monthlyBreakdown: SpecialCategoryMonthlyBreakdown[];
 }
 

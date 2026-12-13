@@ -1,10 +1,10 @@
 {
-  "from": "NOV 2026",
-  "to": "NOV 2026",
+  "from": "DEC 2026",
+  "to": "DEC 2026",
   "months": [
-    "NOV 2026"
+    "DEC 2026"
   ],
-  "week": "W4",
+  "week": "W2",
   "datin": {
     "kpiName": "ASR-ENT-TTR Compliance K2 dan K1 Repair DATIN 3,6 Jam",
     "skippedMonths": [],
@@ -13,54 +13,54 @@
     "leaderboard": [
       {
         "rank": 1,
+        "regional": "03-SUMBAGSEL",
+        "displayName": "03-SUMBAGSEL",
+        "area_tif": "AREA 1",
+        "totalPoints": 12,
+        "totalScore": 110.2,
+        "monthlyBreakdown": [
+          {
+            "month": "DEC 2026",
+            "points": 12,
+            "score": 110.2,
+            "achievement": 100.2,
+            "bonus": 10,
+            "bonusDetail": null
+          }
+        ]
+      },
+      {
+        "rank": 1,
+        "regional": "06-EASTERN JABOTABEK",
+        "displayName": "06-EASTERN JABOTABEK",
+        "area_tif": "AREA 2",
+        "totalPoints": 12,
+        "totalScore": 110.2,
+        "monthlyBreakdown": [
+          {
+            "month": "DEC 2026",
+            "points": 12,
+            "score": 110.2,
+            "achievement": 100.2,
+            "bonus": 10,
+            "bonusDetail": null
+          }
+        ]
+      },
+      {
+        "rank": 1,
         "regional": "04-JAKARTA & BANTEN",
         "displayName": "04-JAKARTA & BANTEN",
         "area_tif": "AREA 2",
         "totalPoints": 12,
-        "totalScore": 112.1,
-        "monthlyBreakdown": [
-          {
-            "month": "NOV 2026",
-            "points": 12,
-            "score": 112.1,
-            "achievement": 100,
-            "bonus": 10,
-            "bonusDetail": null
-          }
-        ]
-      },
-      {
-        "rank": 2,
-        "regional": "06-EASTERN JABOTABEK",
-        "displayName": "06-EASTERN JABOTABEK",
-        "area_tif": "AREA 2",
-        "totalPoints": 11,
         "totalScore": 110.2,
         "monthlyBreakdown": [
           {
-            "month": "NOV 2026",
-            "points": 11,
+            "month": "DEC 2026",
+            "points": 12,
             "score": 110.2,
-            "achievement": 100,
+            "achievement": 100.2,
             "bonus": 10,
-            "bonusDetail": null
-          }
-        ]
-      },
-      {
-        "rank": 3,
-        "regional": "08-JATIM",
-        "displayName": "08-JATIM",
-        "area_tif": "AREA 3",
-        "totalPoints": 10,
-        "totalScore": 108,
-        "monthlyBreakdown": [
-          {
-            "month": "NOV 2026",
-            "points": 10,
-            "score": 108,
-            "achievement": 102,
-            "bonus": 6,
             "bonusDetail": null
           }
         ]
@@ -71,13 +71,13 @@
         "displayName": "07-JATENG DIY",
         "area_tif": "AREA 3",
         "totalPoints": 9,
-        "totalScore": 106.6,
+        "totalScore": 109.6,
         "monthlyBreakdown": [
           {
-            "month": "NOV 2026",
+            "month": "DEC 2026",
             "points": 9,
-            "score": 106.6,
-            "achievement": 100.6,
+            "score": 109.6,
+            "achievement": 103.6,
             "bonus": 6,
             "bonusDetail": null
           }
@@ -85,17 +85,17 @@
       },
       {
         "rank": 5,
-        "regional": "03-SUMBAGSEL",
-        "displayName": "03-SUMBAGSEL",
-        "area_tif": "AREA 1",
+        "regional": "12-MALUKU PAPUA",
+        "displayName": "12-MALUKU PAPUA",
+        "area_tif": "AREA 4",
         "totalPoints": 8,
-        "totalScore": 101,
+        "totalScore": 108.2,
         "monthlyBreakdown": [
           {
-            "month": "NOV 2026",
+            "month": "DEC 2026",
             "points": 8,
-            "score": 101,
-            "achievement": 95,
+            "score": 108.2,
+            "achievement": 102.2,
             "bonus": 6,
             "bonusDetail": null
           }
@@ -103,17 +103,17 @@
       },
       {
         "rank": 6,
-        "regional": "10-KALIMANTAN",
-        "displayName": "10-KALIMANTAN",
-        "area_tif": "AREA 4",
+        "regional": "01-SUMBAGUT",
+        "displayName": "01-SUMBAGUT",
+        "area_tif": "AREA 1",
         "totalPoints": 7,
-        "totalScore": 100.1,
+        "totalScore": 105.5,
         "monthlyBreakdown": [
           {
-            "month": "NOV 2026",
+            "month": "DEC 2026",
             "points": 7,
-            "score": 100.1,
-            "achievement": 94.1,
+            "score": 105.5,
+            "achievement": 99.5,
             "bonus": 6,
             "bonusDetail": null
           }
@@ -121,17 +121,17 @@
       },
       {
         "rank": 7,
-        "regional": "01-SUMBAGUT",
-        "displayName": "01-SUMBAGUT",
-        "area_tif": "AREA 1",
+        "regional": "08-JATIM",
+        "displayName": "08-JATIM",
+        "area_tif": "AREA 3",
         "totalPoints": 6,
-        "totalScore": 98,
+        "totalScore": 105.2,
         "monthlyBreakdown": [
           {
-            "month": "NOV 2026",
+            "month": "DEC 2026",
             "points": 6,
-            "score": 98,
-            "achievement": 92,
+            "score": 105.2,
+            "achievement": 99.2,
             "bonus": 6,
             "bonusDetail": null
           }
@@ -139,17 +139,17 @@
       },
       {
         "rank": 8,
-        "regional": "09-BALINUSRA",
-        "displayName": "09-BALINUSRA",
-        "area_tif": "AREA 3",
+        "regional": "10-KALIMANTAN",
+        "displayName": "10-KALIMANTAN",
+        "area_tif": "AREA 4",
         "totalPoints": 5,
-        "totalScore": 93.2,
+        "totalScore": 103.3,
         "monthlyBreakdown": [
           {
-            "month": "NOV 2026",
+            "month": "DEC 2026",
             "points": 5,
-            "score": 93.2,
-            "achievement": 87.2,
+            "score": 103.3,
+            "achievement": 97.3,
             "bonus": 6,
             "bonusDetail": null
           }
@@ -161,13 +161,13 @@
         "displayName": "05-JABAR",
         "area_tif": "AREA 2",
         "totalPoints": 4,
-        "totalScore": 91.9,
+        "totalScore": 90.5,
         "monthlyBreakdown": [
           {
-            "month": "NOV 2026",
+            "month": "DEC 2026",
             "points": 4,
-            "score": 91.9,
-            "achievement": 85.9,
+            "score": 90.5,
+            "achievement": 84.5,
             "bonus": 6,
             "bonusDetail": null
           }
@@ -175,17 +175,17 @@
       },
       {
         "rank": 10,
-        "regional": "11-SULAWESI",
-        "displayName": "11-SULAWESI",
-        "area_tif": "AREA 4",
+        "regional": "09-BALINUSRA",
+        "displayName": "09-BALINUSRA",
+        "area_tif": "AREA 3",
         "totalPoints": 3,
-        "totalScore": 91.2,
+        "totalScore": 89.7,
         "monthlyBreakdown": [
           {
-            "month": "NOV 2026",
+            "month": "DEC 2026",
             "points": 3,
-            "score": 91.2,
-            "achievement": 85.2,
+            "score": 89.7,
+            "achievement": 83.7,
             "bonus": 6,
             "bonusDetail": null
           }
@@ -193,17 +193,17 @@
       },
       {
         "rank": 11,
-        "regional": "02-SUMBAGTENG",
-        "displayName": "02-SUMBAGTENG",
-        "area_tif": "AREA 1",
+        "regional": "11-SULAWESI",
+        "displayName": "11-SULAWESI",
+        "area_tif": "AREA 4",
         "totalPoints": 2,
-        "totalScore": 85.2,
+        "totalScore": 89.5,
         "monthlyBreakdown": [
           {
-            "month": "NOV 2026",
+            "month": "DEC 2026",
             "points": 2,
-            "score": 85.2,
-            "achievement": 79.2,
+            "score": 89.5,
+            "achievement": 83.5,
             "bonus": 6,
             "bonusDetail": null
           }
@@ -211,17 +211,17 @@
       },
       {
         "rank": 12,
-        "regional": "12-MALUKU PAPUA",
-        "displayName": "12-MALUKU PAPUA",
-        "area_tif": "AREA 4",
+        "regional": "02-SUMBAGTENG",
+        "displayName": "02-SUMBAGTENG",
+        "area_tif": "AREA 1",
         "totalPoints": 1,
-        "totalScore": 78.4,
+        "totalScore": 78,
         "monthlyBreakdown": [
           {
-            "month": "NOV 2026",
+            "month": "DEC 2026",
             "points": 1,
-            "score": 78.4,
-            "achievement": 72.4,
+            "score": 78,
+            "achievement": 72,
             "bonus": 6,
             "bonusDetail": null
           }
@@ -237,23 +237,148 @@
     "leaderboard": [
       {
         "rank": 1,
+        "regional": "05-JABAR",
+        "displayName": "05-JABAR",
+        "area_tif": "AREA 2",
+        "totalPoints": 12,
+        "totalScore": 111.5,
+        "monthlyBreakdown": [
+          {
+            "month": "DEC 2026",
+            "points": 12,
+            "score": 111.5,
+            "achievement": 106.5,
+            "bonus": 5,
+            "bonusDetail": {
+              "sitePremium": 100,
+              "bonusScore": 5
+            }
+          }
+        ]
+      },
+      {
+        "rank": 2,
+        "regional": "01-SUMBAGUT",
+        "displayName": "01-SUMBAGUT",
+        "area_tif": "AREA 1",
+        "totalPoints": 0,
+        "totalScore": null,
+        "monthlyBreakdown": [
+          {
+            "month": "DEC 2026",
+            "points": 0,
+            "score": null,
+            "achievement": null,
+            "bonus": null,
+            "bonusDetail": null
+          }
+        ]
+      },
+      {
+        "rank": 2,
+        "regional": "02-SUMBAGTENG",
+        "displayName": "02-SUMBAGTENG",
+        "area_tif": "AREA 1",
+        "totalPoints": 0,
+        "totalScore": null,
+        "monthlyBreakdown": [
+          {
+            "month": "DEC 2026",
+            "points": 0,
+            "score": null,
+            "achievement": null,
+            "bonus": null,
+            "bonusDetail": null
+          }
+        ]
+      },
+      {
+        "rank": 2,
         "regional": "03-SUMBAGSEL",
         "displayName": "03-SUMBAGSEL",
         "area_tif": "AREA 1",
-        "totalPoints": 12,
-        "totalScore": 120.7,
+        "totalPoints": 0,
+        "totalScore": null,
         "monthlyBreakdown": [
           {
-            "month": "NOV 2026",
-            "points": 12,
-            "score": 120.7,
-            "achievement": 109.9,
-            "bonus": 10.8,
-            "bonusDetail": {
-              "siteCompliance": 100,
-              "bonusScore": 10.8,
-              "bonusTier": 1
-            }
+            "month": "DEC 2026",
+            "points": 0,
+            "score": null,
+            "achievement": null,
+            "bonus": null,
+            "bonusDetail": null
+          }
+        ]
+      },
+      {
+        "rank": 2,
+        "regional": "04-JAKARTA & BANTEN",
+        "displayName": "04-JAKARTA & BANTEN",
+        "area_tif": "AREA 2",
+        "totalPoints": 0,
+        "totalScore": null,
+        "monthlyBreakdown": [
+          {
+            "month": "DEC 2026",
+            "points": 0,
+            "score": null,
+            "achievement": null,
+            "bonus": null,
+            "bonusDetail": null
+          }
+        ]
+      },
+      {
+        "rank": 2,
+        "regional": "06-EASTERN JABOTABEK",
+        "displayName": "06-EASTERN JABOTABEK",
+        "area_tif": "AREA 2",
+        "totalPoints": 0,
+        "totalScore": null,
+        "monthlyBreakdown": [
+          {
+            "month": "DEC 2026",
+            "points": 0,
+            "score": null,
+            "achievement": null,
+            "bonus": null,
+            "bonusDetail": null
+          }
+        ]
+      },
+      {
+        "rank": 2,
+        "regional": "07-JATENG DIY",
+        "displayName": "07-JATENG DIY",
+        "area_tif": "AREA 3",
+        "totalPoints": 0,
+        "totalScore": null,
+        "monthlyBreakdown": [
+          {
+            "month": "DEC 2026",
+            "points": 0,
+            "score": null,
+            "achievement": null,
+            "bonus": null,
+            "bonusDetail": null
+          }
+        ]
+      },
+      {
+        "rank": 2,
+        "regional": "08-JATIM",
+        "displayName": "08-JATIM",
+        "area_tif": "AREA 3",
+        "totalPoints": 0,
+        "totalScore": null,
+        "monthlyBreakdown": [
+          {
+            "month": "DEC 2026",
+            "points": 0,
+            "score": null,
+            "achievement": null,
+            "bonus": null,
+            "bonusDetail": null
           }
         ]
       },
@@ -262,240 +387,70 @@
         "regional": "09-BALINUSRA",
         "displayName": "09-BALINUSRA",
         "area_tif": "AREA 3",
-        "totalPoints": 11,
-        "totalScore": 116.6,
+        "totalPoints": 0,
+        "totalScore": null,
         "monthlyBreakdown": [
           {
-            "month": "NOV 2026",
-            "points": 11,
-            "score": 116.6,
-            "achievement": 110,
-            "bonus": 6.6,
-            "bonusDetail": {
-              "siteCompliance": 100,
-              "bonusScore": 6.6,
-              "bonusTier": 1
-            }
+            "month": "DEC 2026",
+            "points": 0,
+            "score": null,
+            "achievement": null,
+            "bonus": null,
+            "bonusDetail": null
           }
         ]
       },
       {
-        "rank": 3,
-        "regional": "04-JAKARTA & BANTEN",
-        "displayName": "04-JAKARTA & BANTEN",
-        "area_tif": "AREA 2",
-        "totalPoints": 10,
-        "totalScore": 115.5,
-        "monthlyBreakdown": [
-          {
-            "month": "NOV 2026",
-            "points": 10,
-            "score": 115.5,
-            "achievement": 110,
-            "bonus": 5.5,
-            "bonusDetail": {
-              "siteCompliance": 0,
-              "bonusScore": 5.5,
-              "bonusTier": 2
-            }
-          }
-        ]
-      },
-      {
-        "rank": 4,
+        "rank": 2,
         "regional": "10-KALIMANTAN",
         "displayName": "10-KALIMANTAN",
         "area_tif": "AREA 4",
-        "totalPoints": 9,
-        "totalScore": 115.4,
+        "totalPoints": 0,
+        "totalScore": null,
         "monthlyBreakdown": [
           {
-            "month": "NOV 2026",
-            "points": 9,
-            "score": 115.4,
-            "achievement": 110,
-            "bonus": 5.4,
-            "bonusDetail": {
-              "siteCompliance": 0,
-              "bonusScore": 5.4,
-              "bonusTier": 2
-            }
+            "month": "DEC 2026",
+            "points": 0,
+            "score": null,
+            "achievement": null,
+            "bonus": null,
+            "bonusDetail": null
           }
         ]
       },
       {
-        "rank": 5,
+        "rank": 2,
         "regional": "11-SULAWESI",
         "displayName": "11-SULAWESI",
         "area_tif": "AREA 4",
-        "totalPoints": 8,
-        "totalScore": 113.6,
+        "totalPoints": 0,
+        "totalScore": null,
         "monthlyBreakdown": [
           {
-            "month": "NOV 2026",
-            "points": 8,
-            "score": 113.6,
-            "achievement": 108.6,
-            "bonus": 5,
-            "bonusDetail": {
-              "siteCompliance": 0,
-              "bonusScore": 5,
-              "bonusTier": 2
-            }
+            "month": "DEC 2026",
+            "points": 0,
+            "score": null,
+            "achievement": null,
+            "bonus": null,
+            "bonusDetail": null
           }
         ]
       },
       {
-        "rank": 6,
-        "regional": "02-SUMBAGTENG",
-        "displayName": "02-SUMBAGTENG",
-        "area_tif": "AREA 1",
-        "totalPoints": 7,
-        "totalScore": 113,
-        "monthlyBreakdown": [
-          {
-            "month": "NOV 2026",
-            "points": 7,
-            "score": 113,
-            "achievement": 108,
-            "bonus": 5,
-            "bonusDetail": {
-              "siteCompliance": 0,
-              "bonusScore": 5,
-              "bonusTier": 2
-            }
-          }
-        ]
-      },
-      {
-        "rank": 7,
-        "regional": "07-JATENG DIY",
-        "displayName": "07-JATENG DIY",
-        "area_tif": "AREA 3",
-        "totalPoints": 6,
-        "totalScore": 113,
-        "monthlyBreakdown": [
-          {
-            "month": "NOV 2026",
-            "points": 6,
-            "score": 113,
-            "achievement": 108,
-            "bonus": 5,
-            "bonusDetail": {
-              "siteCompliance": 0,
-              "bonusScore": 5,
-              "bonusTier": 2
-            }
-          }
-        ]
-      },
-      {
-        "rank": 8,
-        "regional": "08-JATIM",
-        "displayName": "08-JATIM",
-        "area_tif": "AREA 3",
-        "totalPoints": 5,
-        "totalScore": 112.6,
-        "monthlyBreakdown": [
-          {
-            "month": "NOV 2026",
-            "points": 5,
-            "score": 112.6,
-            "achievement": 107.6,
-            "bonus": 5,
-            "bonusDetail": {
-              "siteCompliance": 0,
-              "bonusScore": 5,
-              "bonusTier": 2
-            }
-          }
-        ]
-      },
-      {
-        "rank": 9,
-        "regional": "01-SUMBAGUT",
-        "displayName": "01-SUMBAGUT",
-        "area_tif": "AREA 1",
-        "totalPoints": 4,
-        "totalScore": 111.8,
-        "monthlyBreakdown": [
-          {
-            "month": "NOV 2026",
-            "points": 4,
-            "score": 111.8,
-            "achievement": 106.8,
-            "bonus": 5,
-            "bonusDetail": {
-              "siteCompliance": 0,
-              "bonusScore": 5,
-              "bonusTier": 2
-            }
-          }
-        ]
-      },
-      {
-        "rank": 10,
-        "regional": "05-JABAR",
-        "displayName": "05-JABAR",
-        "area_tif": "AREA 2",
-        "totalPoints": 3,
-        "totalScore": 111.6,
-        "monthlyBreakdown": [
-          {
-            "month": "NOV 2026",
-            "points": 3,
-            "score": 111.6,
-            "achievement": 106.6,
-            "bonus": 5,
-            "bonusDetail": {
-              "siteCompliance": 0,
-              "bonusScore": 5,
-              "bonusTier": 2
-            }
-          }
-        ]
-      },
-      {
-        "rank": 11,
-        "regional": "06-EASTERN JABOTABEK",
-        "displayName": "06-EASTERN JABOTABEK",
-        "area_tif": "AREA 2",
-        "totalPoints": 2,
-        "totalScore": 111.4,
-        "monthlyBreakdown": [
-          {
-            "month": "NOV 2026",
-            "points": 2,
-            "score": 111.4,
-            "achievement": 106.4,
-            "bonus": 5,
-            "bonusDetail": {
-              "siteCompliance": 100,
-              "bonusScore": 5,
-              "bonusTier": 1
-            }
-          }
-        ]
-      },
-      {
-        "rank": 12,
+        "rank": 2,
         "regional": "12-MALUKU PAPUA",
         "displayName": "12-MALUKU PAPUA",
         "area_tif": "AREA 4",
-        "totalPoints": 1,
-        "totalScore": 110.4,
+        "totalPoints": 0,
+        "totalScore": null,
         "monthlyBreakdown": [
           {
-            "month": "NOV 2026",
-            "points": 1,
-            "score": 110.4,
-            "achievement": 105.4,
-            "bonus": 5,
-            "bonusDetail": {
-              "siteCompliance": 0,
-              "bonusScore": 5,
-              "bonusTier": 2
-            }
+            "month": "DEC 2026",
+            "points": 0,
+            "score": null,
+            "achievement": null,
+            "bonus": null,
+            "bonusDetail": null
           }
         ]
       }

@@ -247,14 +247,19 @@ export function SpecialCategorySection({
                   </div>
                   <div className="flex items-baseline gap-1.5">
                     <span className="text-base font-black text-foreground">
-                      Rank #{easternDatin?.rank ?? 6}
+                      Rank #{easternDatin?.rank ?? "-"}
                     </span>
                     <span className="text-xs font-bold text-amber-400">
-                      {(easternDatin?.totalScore ?? 101.5).toFixed(1)}
+                      {easternDatin?.totalScore !== null && easternDatin?.totalScore !== undefined
+                        ? easternDatin.totalScore.toFixed(1)
+                        : "-"}
                     </span>
                   </div>
                   <div className="text-[10px] text-foreground-muted">
-                    Ach {(easternDatin?.monthlyBreakdown[0]?.achievement ?? 95.5).toFixed(1)}% • Bonus +{easternDatin?.monthlyBreakdown[0]?.bonus ?? 6}
+                    {easternDatin?.monthlyBreakdown[0]?.achievement !== null &&
+                    easternDatin?.monthlyBreakdown[0]?.achievement !== undefined
+                      ? `Ach ${easternDatin.monthlyBreakdown[0].achievement.toFixed(1)}% • Bonus +${easternDatin.monthlyBreakdown[0]?.bonus ?? 0}`
+                      : "Belum ada data"}
                   </div>
                 </div>
               </div>
@@ -272,14 +277,19 @@ export function SpecialCategorySection({
                   </div>
                   <div className="flex items-baseline gap-1.5">
                     <span className="text-base font-black text-foreground">
-                      Rank #{easternPremium?.rank ?? 11}
+                      Rank #{easternPremium?.rank ?? "-"}
                     </span>
                     <span className="text-xs font-bold text-cyan-400">
-                      {(easternPremium?.totalScore ?? 111.4).toFixed(1)}
+                      {easternPremium?.totalScore !== null && easternPremium?.totalScore !== undefined
+                        ? easternPremium.totalScore.toFixed(1)
+                        : "-"}
                     </span>
                   </div>
                   <div className="text-[10px] text-foreground-muted">
-                    Ach {(easternPremium?.monthlyBreakdown[0]?.achievement ?? 106.4).toFixed(1)}% • Site 100%
+                    {easternPremium?.monthlyBreakdown[0]?.achievement !== null &&
+                    easternPremium?.monthlyBreakdown[0]?.achievement !== undefined
+                      ? `Ach ${easternPremium.monthlyBreakdown[0].achievement.toFixed(1)}% • Site ${easternPremium.monthlyBreakdown[0]?.bonusDetail?.sitePremium ?? 100}%`
+                      : "Belum ada realisasi (N/A)"}
                   </div>
                 </div>
               </div>
@@ -497,7 +507,7 @@ function CategoryLeaderboardCard({
 
   const maxScore = useMemo(() => {
     if (!items.length) return 120;
-    return Math.max(...items.map((i) => i.totalScore), 100);
+    return Math.max(...items.map((i) => i.totalScore ?? 0), 100);
   }, [items]);
 
   return (
@@ -555,10 +565,12 @@ function CategoryLeaderboardCard({
                 </div>
                 <div className="mt-2 pt-1.5 border-t border-[var(--border)] w-full">
                   <div className="text-sm font-black text-foreground">
-                    {top2.totalScore.toFixed(1)}
+                    {top2.totalScore !== null && top2.totalScore !== undefined ? top2.totalScore.toFixed(1) : "-"}
                   </div>
                   <div className="text-[9px] text-foreground-muted">
-                    Ach {top2.monthlyBreakdown[0]?.achievement.toFixed(1)}%
+                    {top2.monthlyBreakdown[0]?.achievement !== null && top2.monthlyBreakdown[0]?.achievement !== undefined
+                      ? `Ach ${top2.monthlyBreakdown[0].achievement.toFixed(1)}%`
+                      : "N/A"}
                   </div>
                 </div>
               </div>
@@ -587,10 +599,12 @@ function CategoryLeaderboardCard({
               </div>
               <div className="mt-2 pt-1.5 border-t border-amber-500/30 w-full">
                 <div className="text-base font-black text-amber-300">
-                  {top1.totalScore.toFixed(1)}
+                  {top1.totalScore !== null && top1.totalScore !== undefined ? top1.totalScore.toFixed(1) : "-"}
                 </div>
                 <div className="text-[9px] text-amber-400/80">
-                  Ach {top1.monthlyBreakdown[0]?.achievement.toFixed(1)}%
+                  {top1.monthlyBreakdown[0]?.achievement !== null && top1.monthlyBreakdown[0]?.achievement !== undefined
+                    ? `Ach ${top1.monthlyBreakdown[0].achievement.toFixed(1)}%`
+                    : "N/A"}
                 </div>
               </div>
             </div>
@@ -622,10 +636,12 @@ function CategoryLeaderboardCard({
                 </div>
                 <div className="mt-2 pt-1.5 border-t border-[var(--border)] w-full">
                   <div className="text-sm font-black text-foreground">
-                    {top3.totalScore.toFixed(1)}
+                    {top3.totalScore !== null && top3.totalScore !== undefined ? top3.totalScore.toFixed(1) : "-"}
                   </div>
                   <div className="text-[9px] text-foreground-muted">
-                    Ach {top3.monthlyBreakdown[0]?.achievement.toFixed(1)}%
+                    {top3.monthlyBreakdown[0]?.achievement !== null && top3.monthlyBreakdown[0]?.achievement !== undefined
+                      ? `Ach ${top3.monthlyBreakdown[0].achievement.toFixed(1)}%`
+                      : "N/A"}
                   </div>
                 </div>
               </div>
@@ -646,7 +662,10 @@ function CategoryLeaderboardCard({
             {items.map((item) => {
               const isEastern = item.regional.toUpperCase().includes("EASTERN");
               const breakdown = item.monthlyBreakdown[0];
-              const scorePercent = Math.min((item.totalScore / maxScore) * 100, 100);
+              const scorePercent =
+                item.totalScore !== null && item.totalScore !== undefined
+                  ? Math.min((item.totalScore / maxScore) * 100, 100)
+                  : 0;
 
               return (
                 <div
@@ -696,20 +715,29 @@ function CategoryLeaderboardCard({
                       </div>
                       <div className="flex items-center gap-2 text-[10px] text-foreground-muted">
                         <span>{item.area_tif}</span>
-                        <span>•</span>
-                        <span>Ach: {breakdown?.achievement.toFixed(1)}%</span>
-                        {isMobileSupport && breakdown?.bonusDetail?.sitePremium !== undefined && (
+                        {breakdown?.achievement !== null && breakdown?.achievement !== undefined ? (
                           <>
                             <span>•</span>
-                            <span className="text-emerald-400 font-semibold">
-                              Site: {breakdown.bonusDetail.sitePremium}%
+                            <span>Ach: {breakdown.achievement.toFixed(1)}%</span>
+                            {isMobileSupport && breakdown?.bonusDetail?.sitePremium !== undefined && (
+                              <>
+                                <span>•</span>
+                                <span className="text-emerald-400 font-semibold">
+                                  Site: {breakdown.bonusDetail.sitePremium}%
+                                </span>
+                              </>
+                            )}
+                            <span>•</span>
+                            <span>
+                              Bonus: +{breakdown?.bonusDetail?.bonusScore ?? breakdown?.bonus ?? 0}
                             </span>
                           </>
+                        ) : (
+                          <>
+                            <span>•</span>
+                            <span>Belum ada data</span>
+                          </>
                         )}
-                        <span>•</span>
-                        <span>
-                          Bonus: +{breakdown?.bonusDetail?.bonusScore ?? breakdown?.bonus ?? 0}
-                        </span>
                       </div>
                     </div>
                   </div>
@@ -721,12 +749,14 @@ function CategoryLeaderboardCard({
                         "text-base font-black tracking-tight",
                         isEastern ? "text-accent-blue" : "text-foreground"
                       )}
-                      title={`Nilai Presisi: ${item.totalScore}`}
+                      title={`Nilai Presisi: ${item.totalScore ?? "-"}`}
                     >
-                      {item.totalScore.toFixed(1)}
+                      {item.totalScore !== null && item.totalScore !== undefined
+                        ? item.totalScore.toFixed(1)
+                        : "-"}
                     </div>
                     <div className="text-[10px] text-foreground-muted font-mono">
-                      {item.totalPoints} pts
+                      {item.totalScore !== null && item.totalScore !== undefined ? `${item.totalPoints} pts` : "N/A"}
                     </div>
                   </div>
 

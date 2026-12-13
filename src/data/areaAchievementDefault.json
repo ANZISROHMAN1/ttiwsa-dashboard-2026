@@ -1,60 +1,60 @@
 {
-  "month": "NOV 2026",
-  "week": "W4",
+  "month": "DEC 2026",
+  "week": "W2",
   "regional": [
     {
-      "rank": 9,
+      "rank": 6,
       "regional": "01-SUMBAGUT",
       "name": "SUMBAGUT",
       "area": "AREA 1",
-      "achRate": 52.56,
-      "kpiAchieved": 41,
-      "totalKpi": 78
+      "achRate": 50,
+      "kpiAchieved": 35,
+      "totalKpi": 70
     },
     {
       "rank": 12,
       "regional": "02-SUMBAGTENG",
       "name": "SUMBAGTENG",
       "area": "AREA 1",
-      "achRate": 47.44,
-      "kpiAchieved": 37,
-      "totalKpi": 78
+      "achRate": 33.8,
+      "kpiAchieved": 24,
+      "totalKpi": 71
     },
     {
-      "rank": 8,
+      "rank": 9,
       "regional": "03-SUMBAGSEL",
       "name": "SUMBAGSEL",
       "area": "AREA 1",
-      "achRate": 53.85,
-      "kpiAchieved": 42,
-      "totalKpi": 78
+      "achRate": 46.48,
+      "kpiAchieved": 33,
+      "totalKpi": 71
     },
     {
       "rank": 3,
       "regional": "04-JAKARTA & BANTEN",
       "name": "JAKARTA & BANTEN",
       "area": "AREA 2",
-      "achRate": 73.17,
-      "kpiAchieved": 60,
-      "totalKpi": 82
+      "achRate": 68.92,
+      "kpiAchieved": 51,
+      "totalKpi": 74
     },
     {
       "rank": 5,
       "regional": "05-JABAR",
       "name": "JABAR",
       "area": "AREA 2",
-      "achRate": 62.03,
-      "kpiAchieved": 49,
-      "totalKpi": 79
+      "achRate": 59.72,
+      "kpiAchieved": 43,
+      "totalKpi": 72
     },
     {
       "rank": 1,
       "regional": "06-EASTERN JABOTABEK",
       "name": "EASTERN JABOTABEK",
       "area": "AREA 2",
-      "achRate": 85,
-      "kpiAchieved": 68,
-      "totalKpi": 80,
+      "achRate": 74.65,
+      "kpiAchieved": 53,
+      "totalKpi": 71,
       "isEastern": true
     },
     {
@@ -62,54 +62,54 @@
       "regional": "07-JATENG DIY",
       "name": "JATENG DIY",
       "area": "AREA 3",
-      "achRate": 67.09,
-      "kpiAchieved": 53,
-      "totalKpi": 79
+      "achRate": 65.71,
+      "kpiAchieved": 46,
+      "totalKpi": 70
     },
     {
       "rank": 2,
       "regional": "08-JATIM",
       "name": "JATIM",
       "area": "AREA 3",
-      "achRate": 75.31,
-      "kpiAchieved": 61,
-      "totalKpi": 81
-    },
-    {
-      "rank": 6,
-      "regional": "09-BALINUSRA",
-      "name": "BALINUSRA",
-      "area": "AREA 3",
-      "achRate": 54.43,
-      "kpiAchieved": 43,
-      "totalKpi": 79
+      "achRate": 74.29,
+      "kpiAchieved": 52,
+      "totalKpi": 70
     },
     {
       "rank": 10,
+      "regional": "09-BALINUSRA",
+      "name": "BALINUSRA",
+      "area": "AREA 3",
+      "achRate": 46.48,
+      "kpiAchieved": 33,
+      "totalKpi": 71
+    },
+    {
+      "rank": 7,
       "regional": "10-KALIMANTAN",
       "name": "KALIMANTAN",
       "area": "AREA 4",
-      "achRate": 50.63,
-      "kpiAchieved": 40,
-      "totalKpi": 79
+      "achRate": 49.3,
+      "kpiAchieved": 35,
+      "totalKpi": 71
     },
     {
       "rank": 11,
       "regional": "11-SULAWESI",
       "name": "SULAWESI",
       "area": "AREA 4",
-      "achRate": 50,
-      "kpiAchieved": 39,
-      "totalKpi": 78
+      "achRate": 39.44,
+      "kpiAchieved": 28,
+      "totalKpi": 71
     },
     {
-      "rank": 7,
+      "rank": 8,
       "regional": "12-MALUKU PAPUA",
       "name": "MALUKU PAPUA",
       "area": "AREA 4",
-      "achRate": 53.85,
-      "kpiAchieved": 42,
-      "totalKpi": 78
+      "achRate": 48.57,
+      "kpiAchieved": 34,
+      "totalKpi": 70
     }
   ],
   "area": [
@@ -117,89 +117,89 @@
       "rank": 1,
       "area": "AREA 2",
       "name": "AREA 2 (JABOTABEK & JABAR)",
-      "achRate": 65,
-      "kpiAchieved": 52,
-      "totalKpi": 80
+      "achRate": 67.74,
+      "kpiAchieved": 49,
+      "totalKpi": 72
     },
     {
       "rank": 2,
       "area": "AREA 3",
       "name": "AREA 3 (JATENG, JATIM, BALINUSRA)",
-      "achRate": 56.96,
-      "kpiAchieved": 45,
-      "totalKpi": 79
+      "achRate": 62.09,
+      "kpiAchieved": 44,
+      "totalKpi": 70
     },
     {
       "rank": 3,
       "area": "AREA 4",
       "name": "AREA 4 (KALIMANTAN, SULAWESI, MALPAP)",
-      "achRate": 50,
-      "kpiAchieved": 38,
-      "totalKpi": 76
+      "achRate": 45.75,
+      "kpiAchieved": 32,
+      "totalKpi": 71
     },
     {
       "rank": 4,
       "area": "AREA 1",
       "name": "AREA 1 (SUMATERA)",
-      "achRate": 42.67,
-      "kpiAchieved": 32,
-      "totalKpi": 75
+      "achRate": 43.4,
+      "kpiAchieved": 31,
+      "totalKpi": 71
     }
   ],
   "racingRegional": [
     {
-      "rank": 9,
+      "rank": 6,
       "regional": "01-SUMBAGUT",
       "name": "SUMBAGUT",
       "area": "AREA 1",
-      "achRate": 52.05,
-      "kpiAchieved": 38,
-      "totalKpi": 73
+      "achRate": 50,
+      "kpiAchieved": 33,
+      "totalKpi": 66
     },
     {
       "rank": 12,
       "regional": "02-SUMBAGTENG",
       "name": "SUMBAGTENG",
       "area": "AREA 1",
-      "achRate": 46.58,
-      "kpiAchieved": 34,
-      "totalKpi": 73
+      "achRate": 32.84,
+      "kpiAchieved": 22,
+      "totalKpi": 67
     },
     {
-      "rank": 8,
+      "rank": 10,
       "regional": "03-SUMBAGSEL",
       "name": "SUMBAGSEL",
       "area": "AREA 1",
-      "achRate": 53.42,
-      "kpiAchieved": 39,
-      "totalKpi": 73
+      "achRate": 44.78,
+      "kpiAchieved": 30,
+      "totalKpi": 67
     },
     {
       "rank": 3,
       "regional": "04-JAKARTA & BANTEN",
       "name": "JAKARTA & BANTEN",
       "area": "AREA 2",
-      "achRate": 73.68,
-      "kpiAchieved": 56,
-      "totalKpi": 76
+      "achRate": 67.65,
+      "kpiAchieved": 46,
+      "totalKpi": 68
     },
     {
       "rank": 5,
       "regional": "05-JABAR",
       "name": "JABAR",
       "area": "AREA 2",
-      "achRate": 61.64,
-      "kpiAchieved": 45,
-      "totalKpi": 73
+      "achRate": 58.21,
+      "kpiAchieved": 39,
+      "totalKpi": 67
     },
     {
-      "rank": 1,
+      "rank": 2,
       "regional": "06-EASTERN JABOTABEK",
       "name": "EASTERN JABOTABEK",
       "area": "AREA 2",
-      "achRate": 83.78,
-      "kpiAchieved": 62,
-      "totalKpi": 74,
+      "achRate": 74.63,
+      "kpiAchieved": 50,
+      "totalKpi": 67,
       "isEastern": true
     },
     {
@@ -207,54 +207,54 @@
       "regional": "07-JATENG DIY",
       "name": "JATENG DIY",
       "area": "AREA 3",
-      "achRate": 68.92,
-      "kpiAchieved": 51,
-      "totalKpi": 74
+      "achRate": 65.15,
+      "kpiAchieved": 43,
+      "totalKpi": 66
     },
     {
-      "rank": 2,
+      "rank": 1,
       "regional": "08-JATIM",
       "name": "JATIM",
       "area": "AREA 3",
-      "achRate": 76.32,
-      "kpiAchieved": 58,
-      "totalKpi": 76
+      "achRate": 75.76,
+      "kpiAchieved": 50,
+      "totalKpi": 66
     },
     {
-      "rank": 6,
+      "rank": 9,
       "regional": "09-BALINUSRA",
       "name": "BALINUSRA",
       "area": "AREA 3",
-      "achRate": 54.05,
-      "kpiAchieved": 40,
-      "totalKpi": 74
+      "achRate": 46.27,
+      "kpiAchieved": 31,
+      "totalKpi": 67
     },
     {
-      "rank": 10,
+      "rank": 7,
       "regional": "10-KALIMANTAN",
       "name": "KALIMANTAN",
       "area": "AREA 4",
-      "achRate": 51.35,
-      "kpiAchieved": 38,
-      "totalKpi": 74
+      "achRate": 49.25,
+      "kpiAchieved": 33,
+      "totalKpi": 67
     },
     {
       "rank": 11,
       "regional": "11-SULAWESI",
       "name": "SULAWESI",
       "area": "AREA 4",
-      "achRate": 50.68,
-      "kpiAchieved": 37,
-      "totalKpi": 73
+      "achRate": 38.81,
+      "kpiAchieved": 26,
+      "totalKpi": 67
     },
     {
-      "rank": 7,
+      "rank": 8,
       "regional": "12-MALUKU PAPUA",
       "name": "MALUKU PAPUA",
       "area": "AREA 4",
-      "achRate": 53.42,
-      "kpiAchieved": 39,
-      "totalKpi": 73
+      "achRate": 46.97,
+      "kpiAchieved": 31,
+      "totalKpi": 66
     }
   ],
   "racingArea": [
@@ -262,33 +262,33 @@
       "rank": 1,
       "area": "AREA 2",
       "name": "AREA 2 (JABOTABEK & JABAR)",
-      "achRate": 64.1,
-      "kpiAchieved": 50,
-      "totalKpi": 78
+      "achRate": 66.83,
+      "kpiAchieved": 45,
+      "totalKpi": 67
     },
     {
       "rank": 2,
       "area": "AREA 3",
       "name": "AREA 3 (JATENG, JATIM, BALINUSRA)",
-      "achRate": 56.41,
-      "kpiAchieved": 44,
-      "totalKpi": 78
+      "achRate": 62.31,
+      "kpiAchieved": 41,
+      "totalKpi": 66
     },
     {
       "rank": 3,
       "area": "AREA 4",
       "name": "AREA 4 (KALIMANTAN, SULAWESI, MALPAP)",
-      "achRate": 49.33,
-      "kpiAchieved": 37,
-      "totalKpi": 75
+      "achRate": 45,
+      "kpiAchieved": 30,
+      "totalKpi": 67
     },
     {
       "rank": 4,
       "area": "AREA 1",
       "name": "AREA 1 (SUMATERA)",
-      "achRate": 41.89,
-      "kpiAchieved": 31,
-      "totalKpi": 74
+      "achRate": 42.5,
+      "kpiAchieved": 28,
+      "totalKpi": 67
     }
   ]
 }
