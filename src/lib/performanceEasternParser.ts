@@ -531,7 +531,11 @@ export function parsePerformanceEasternCSV(
   }
 
   // Build availableMonths chronologically (oldest -> newest) for Monthly Trend charts
-  const availableMonths: MonthOption[] = [];
+  // Includes months from KPI W2/W3/W4, plus auto-includes active month from mandatory `KPI` tab
+  // as the live/MTD point if that month doesn't exist in KPI W2/W3/W4 yet (no duplicates).
+  const monthEntries: { sortKey: number; option: MonthOption }[] = [];
+  const includedMonthKeys = new Set<string>();
+
   for (const m of sortedMonths) {
     let latestPeriodKey = "";
     for (const wk of ["W4", "W3", "W2"] as const) {
@@ -543,14 +547,36 @@ export function parsePerformanceEasternCSV(
     }
     if (latestPeriodKey) {
       const yearShort = m.key.match(/20(\d{2})/)?.[1];
-      availableMonths.push({
-        key: m.key,
-        label: m.fullLabel,
-        shortLabel: yearShort ? `${m.short} ${yearShort}` : m.short,
-        latestPeriodKey,
+      includedMonthKeys.add(m.key);
+      monthEntries.push({
+        sortKey: m.sortKey,
+        option: {
+          key: m.key,
+          label: m.fullLabel,
+          shortLabel: yearShort ? `${m.short} ${yearShort}` : m.short,
+          latestPeriodKey,
+        },
       });
     }
   }
+
+  if (mandatoryBucket?.meta && !includedMonthKeys.has(mandatoryBucket.meta.key)) {
+    const m = mandatoryBucket.meta;
+    const yearShort = m.key.match(/20(\d{2})/)?.[1];
+    monthEntries.push({
+      sortKey: m.sortKey,
+      option: {
+        key: m.key,
+        label: m.fullLabel,
+        shortLabel: yearShort ? `${m.short} ${yearShort}` : m.short,
+        latestPeriodKey: ACTIVE_KEY,
+      },
+    });
+  }
+
+  const availableMonths: MonthOption[] = monthEntries
+    .sort((a, b) => a.sortKey - b.sortKey)
+    .map((entry) => entry.option);
 
   // Build unified 90 indicators anchored to Mandatory `KPI` tab + `weeks` map for every periodKey
   const periodLookupMaps = new Map<

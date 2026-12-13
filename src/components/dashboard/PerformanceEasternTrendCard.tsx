@@ -357,9 +357,21 @@ export function PerformanceEasternTrendCard({
   );
   const [indicatorMetricMode, setIndicatorMetricMode] = useState<"ach" | "real">("ach");
 
+  // Months that actually have weekly trend data (KPI W2 / W3 / W4)
+  const weeklyMonths = useMemo(() => {
+    const monthSet = new Set(
+      (data.availableWeeks || [])
+        .filter((w) => Boolean(w.week) && Boolean(w.month))
+        .map((w) => w.month as string)
+    );
+    return (data.availableMonths || []).filter((m) => monthSet.has(m.key));
+  }, [data.availableMonths, data.availableWeeks]);
+
   // Local trend period controls (auto-synced when top PERIODE changes, overridable in-card)
   const latestTrendMonthKey =
-    data.availableMonths?.[data.availableMonths.length - 1]?.key || "Nov 2026";
+    weeklyMonths[weeklyMonths.length - 1]?.key ||
+    data.availableMonths?.[data.availableMonths.length - 1]?.key ||
+    "Nov 2026";
   const [selectedTrendMonth, setSelectedTrendMonth] = useState<string>(latestTrendMonthKey);
   const [weekCutoff, setWeekCutoff] = useState<string>("ALL");
   const [selectedMonthlyKeys, setSelectedMonthlyKeys] = useState<string[]>([]);
@@ -387,12 +399,12 @@ export function PerformanceEasternTrendCard({
     }
   }, [focusedIndicatorNo, onClearFocusedIndicator]);
 
-  // Active month for Weekly mode
+  // Active month for Weekly mode (strictly from months that have W2/W3/W4 data)
   const activeMonthKey = useMemo(() => {
-    const exists = data.availableMonths?.some((m) => m.key === selectedTrendMonth);
+    const exists = weeklyMonths.some((m) => m.key === selectedTrendMonth);
     if (exists) return selectedTrendMonth;
     return latestTrendMonthKey;
-  }, [data.availableMonths, selectedTrendMonth, latestTrendMonthKey]);
+  }, [weeklyMonths, selectedTrendMonth, latestTrendMonthKey]);
 
   // All chronological weeks for activeMonthKey (for rendering week filter pills)
   const allMonthWeeks = useMemo(() => {
@@ -1028,7 +1040,7 @@ export function PerformanceEasternTrendCard({
         {/* Period / Month / Week Filter */}
         {granularity === "weekly" ? (
           <div className="flex items-center gap-1.5 flex-wrap">
-            {(data.availableMonths?.length || 0) > 1 && (
+            {weeklyMonths.length > 1 && (
               <select
                 value={activeMonthKey}
                 onChange={(e) => {
@@ -1037,7 +1049,7 @@ export function PerformanceEasternTrendCard({
                 }}
                 className="px-2 py-1 rounded-lg text-[11px] font-bold bg-[var(--surface)] text-foreground border border-[var(--border)] focus:outline-none focus:border-accent-blue cursor-pointer"
               >
-                {(data.availableMonths || []).map((m) => (
+                {weeklyMonths.map((m) => (
                   <option key={m.key} value={m.key} className="bg-[var(--surface)] text-foreground">
                     {m.label}
                   </option>
