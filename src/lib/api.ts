@@ -1,4 +1,5 @@
 import { API_BASE_URL, SALDO_PSPI_API_URL, UNSPEC_API_URL, EVIDENCE_API_URL, KPI_TARGET, REPORT_IH_EASTERN_API_URL, EBIS_API_URL, REPORT_EBIS_ASSURANCE_API_URL } from "./constants";
+import { normalizeEbisFFData, normalizeEbisAssuranceData, normalizeIHData } from "./reportNormalizers";
 import type { DashboardData, SaldoPspiTicket, UnspecTicket, KPISimulation, TTITicket, FFGTicket, RankingSA, RankingSTO, DashboardSummary, Resume } from "@/types/dashboard";
 import { getCachedData, setCachedData } from "./redisCache";
 
@@ -190,11 +191,11 @@ export async function fetchDashboardData(
       basic
         ? Promise.resolve([])
         : getFeedData<any>(
-            "feed_report_ih",
+            "feed_report_ih_v2",
             async () => {
               const res = await fetchWithTimeout(REPORT_IH_EASTERN_API_URL, signal, 25000);
               if (!res.ok) throw new Error(`Report IH API returned ${res.status}`);
-              return res.json();
+              return normalizeIHData(await res.json());
             },
             refreshRegular,
             []
@@ -202,11 +203,11 @@ export async function fetchDashboardData(
       basic
         ? Promise.resolve([])
         : getFeedData<any>(
-            "feed_report_ib",
+            "feed_report_ib_v3",
             async () => {
               const res = await fetchWithTimeout(EBIS_API_URL, signal, 25000);
               if (!res.ok) throw new Error(`Report IB API returned ${res.status}`);
-              return res.json();
+              return normalizeEbisFFData(await res.json());
             },
             refreshRegular,
             []
@@ -214,12 +215,12 @@ export async function fetchDashboardData(
       basic
         ? Promise.resolve([])
         : getFeedData<any>(
-            "feed_report_ib_ass",
+            "feed_report_ib_ass_v4",
             async () => {
               if (!REPORT_EBIS_ASSURANCE_API_URL) return [];
               const res = await fetchWithTimeout(REPORT_EBIS_ASSURANCE_API_URL, signal, 25000);
               if (!res.ok) throw new Error(`Report IB Ass API returned ${res.status}`);
-              return res.json();
+              return normalizeEbisAssuranceData(await res.json());
             },
             refreshRegular,
             []
@@ -447,6 +448,7 @@ export async function fetchDashboardData(
 
     const ihDistricts = Array.isArray(reportIh) ? reportIh : (reportIh?.Data || []);
     const ibDistricts = Array.isArray(reportIb) ? reportIb : (reportIb?.Data || []);
+    const ibAssDistricts = Array.isArray(reportIbAssurance) ? reportIbAssurance : (reportIbAssurance?.Data || []);
 
     const saMap = new Map<string, any>();
     const stoMap = new Map<string, any>();
@@ -484,7 +486,8 @@ export async function fetchDashboardData(
         Object.values(summary).forEach((metric: any) => {
           if (metric && typeof metric.ach !== 'undefined') {
             let ach = parseVal(metric.ach);
-            if (ach > 2) ach = ach / 100; // Normalize percentages like 73.6 to 0.736
+            if (ach > 10) ach = ach / 100; // Normalize percentages like 73.6 to 0.736
+            ach = Math.min(ach, 1.1);
             total += ach;
             count++;
           }
@@ -515,16 +518,17 @@ export async function fetchDashboardData(
           if (!stoName) return;
           if (!stoMap.has(stoName)) stoMap.set(stoName, initData(sto.sto, false));
           const stoRow = stoMap.get(stoName);
-          stoRow.achievementIH = getAverageMetric(sto.summary);
-          stoRow.saIH = parseVal(sto.summary?.serviceAvailability?.real);
-          stoRow.asgarIH = parseVal(sto.summary?.assuranceGuarantee?.real);
-          stoRow.diamondIH = parseVal(sto.summary?.ttrCompDiamond3Jam?.real);
-          stoRow.platinumIH = parseVal(sto.summary?.ttrCompPlatinum6Jam?.real);
-          stoRow.manjaIH = parseVal(sto.summary?.ttrCompManja3Jam?.real);
-          stoRow.ttr36IH = parseVal(sto.summary?.ttr36Jam?.real);
-          stoRow.ttiIH = parseVal(sto.summary?.tti3x24Jam?.real);
-          stoRow.ffgIH = parseVal(sto.summary?.ttrFfg?.real);
-          stoRow.garansiIH = parseVal(sto.summary?.ffg?.real);
+          const s = sto?.summary || sto;
+          stoRow.achievementIH = getAverageMetric(s);
+          stoRow.saIH = parseVal(s?.serviceAvailability?.real);
+          stoRow.asgarIH = parseVal(s?.assuranceGuarantee?.real);
+          stoRow.diamondIH = parseVal(s?.ttrCompDiamond3Jam?.real);
+          stoRow.platinumIH = parseVal(s?.ttrCompPlatinum6Jam?.real);
+          stoRow.manjaIH = parseVal(s?.ttrCompManja3Jam?.real);
+          stoRow.ttr36IH = parseVal(s?.ttr36Jam?.real);
+          stoRow.ttiIH = parseVal(s?.tti3x24Jam?.real);
+          stoRow.ffgIH = parseVal(s?.ttrFfg?.real);
+          stoRow.garansiIH = parseVal(s?.ffg?.real);
         });
       });
     });
@@ -547,17 +551,18 @@ export async function fetchDashboardData(
           if (!stoName) return;
           if (!stoMap.has(stoName)) stoMap.set(stoName, initData(sto.sto, false));
           const stoRow = stoMap.get(stoName);
-          stoRow.achievementIB = getAverageAch(sto.summary);
-          stoRow.ttiIB = parseVal(sto.summary?.tti1X24Jam?.real);
-          stoRow.ffgIB = parseVal(sto.summary?.ttrFulfillmentGuarantee3Jam?.real || sto.summary?.ttrFfg?.real);
-          stoRow.garansiIB = parseVal(sto.summary?.fulfillmentGuarantee?.real);
-          stoRow.underspecIB = parseVal(sto.summary?.underspecGuarantee?.real);
-          stoRow.pspiIB = parseVal(sto.summary?.psToPiRatio?.real);
+          const s = sto?.summary || sto;
+          stoRow.achievementIB = getAverageAch(s);
+          stoRow.ttiIB = parseVal(s?.tti1X24Jam?.real);
+          stoRow.ffgIB = parseVal(s?.ttrFulfillmentGuarantee3Jam?.real || s?.ttrFfg?.real);
+          stoRow.garansiIB = parseVal(s?.fulfillmentGuarantee?.real);
+          stoRow.underspecIB = parseVal(s?.underspecGuarantee?.real);
+          stoRow.pspiIB = parseVal(s?.psToPiRatio?.real);
         });
       });
     });
 
-    reportIbAssurance?.forEach?.((d: any) => {
+    ibAssDistricts?.forEach?.((d: any) => {
       d.serviceAreas?.forEach((sa: any) => {
         const name = String(sa?.serviceArea || "").toUpperCase();
         if (!name) return;
@@ -582,17 +587,18 @@ export async function fetchDashboardData(
           if (!stoName) return;
           if (!stoMap.has(stoName)) stoMap.set(stoName, initData(sto.sto, false));
           const stoRow = stoMap.get(stoName);
+          const s = sto?.summary || sto;
           
-          stoRow.qggnIB = parseVal(sto.summary?.qGangguan?.real);
-          stoRow.asgarHsiIB = parseVal(sto.summary?.asgarHsi?.real);
-          stoRow.asgarDtnIB = parseVal(sto.summary?.asgarDatin?.real);
-          stoRow.asgarWifiIB = parseVal(sto.summary?.asgarWifi?.real);
-          stoRow.ttr24jIB = parseVal(sto.summary?.ttr24jRegulerIndibiz?.real);
-          stoRow.datinK2IB = parseVal(sto.summary?.complianceDatinK2?.real);
-          stoRow.datinK3IB = parseVal(sto.summary?.complianceDatinK3?.real);
+          stoRow.qggnIB = parseVal(s?.qGangguan?.real);
+          stoRow.asgarHsiIB = parseVal(s?.asgarHsi?.real);
+          stoRow.asgarDtnIB = parseVal(s?.asgarDatin?.real);
+          stoRow.asgarWifiIB = parseVal(s?.asgarWifi?.real);
+          stoRow.ttr24jIB = parseVal(s?.ttr24jRegulerIndibiz?.real);
+          stoRow.datinK2IB = parseVal(s?.complianceDatinK2?.real);
+          stoRow.datinK3IB = parseVal(s?.complianceDatinK3?.real);
 
           const ffSto = ffSa?.stos?.find((x: any) => String(x.sto || "").toUpperCase() === stoName);
-          stoRow.achievementIB = getAverageAch(ffSto?.summary, sto.summary);
+          stoRow.achievementIB = getAverageAch(ffSto?.summary || ffSto, s);
         });
       });
     });
