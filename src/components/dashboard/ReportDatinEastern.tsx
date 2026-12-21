@@ -1556,12 +1556,32 @@ export function ReportDatinEastern({ data, trendData }: ReportDatinEasternProps)
 
                       return (
                         <Fragment key={mc.key}>
-                          <td className={cn("px-4 py-2 text-center font-bold text-rose-500", idx !== 0 && "border-l-2 border-[var(--border)]")}>
-                            {m?.real != null ? (typeof m.real === 'number' ? m.real.toFixed(2) + '%' : String(m.real).endsWith('%') ? m.real : m.real + '%') : '-'}
+                          <td
+                            className={cn(
+                              "px-4 py-2 text-center font-bold",
+                              isNaN(realVal)
+                                ? "text-foreground-muted"
+                                : isAchieved
+                                ? "text-emerald-500"
+                                : "text-rose-500",
+                              idx !== 0 && "border-l-2 border-[var(--border)]"
+                            )}
+                          >
+                            {m?.real != null
+                              ? typeof m.real === "number"
+                                ? `${m.real.toFixed(2)}%`
+                                : /^-?\d+([.,]\d+)?%?$/.test(String(m.real).trim())
+                                ? String(m.real).trim().endsWith("%")
+                                  ? String(m.real).trim()
+                                  : `${String(m.real).trim()}%`
+                                : String(m.real).trim()
+                              : "-"}
                           </td>
                           <td className="px-4 py-2 text-center border-l border-[var(--border)]/30">{target ?? '-'}</td>
                           <td className="px-4 py-2 text-center border-l border-[var(--border)]/30">
-                            {typeof m?.ach === 'number' ? (m.ach * 100).toFixed(2) + '%' : (m?.ach ?? '-')}
+                            {typeof m?.ach === 'number'
+                              ? `${(m.ach > 10 ? m.ach : m.ach * 100).toFixed(2)}%`
+                              : (m?.ach ?? '-')}
                           </td>
                           <td className="px-4 py-2 text-center border-l border-[var(--border)]/30">{m?.trend ?? '-'}</td>
                           <td className="px-4 py-2 text-center border-l border-[var(--border)]/30">{m?.comply ?? '-'}</td>

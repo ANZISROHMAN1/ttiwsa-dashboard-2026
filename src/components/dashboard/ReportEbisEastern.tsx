@@ -25,22 +25,38 @@ export interface EbisMetricConfig {
 }
 
 const FF_METRIC_CONFIGS: EbisMetricConfig[] = [
-  { key: "fulfillmentGuarantee", label: "Fulfillment Guarantee", shortLabel: "FFG", target: 93.00, count1: { key: "comply", label: "Comply" }, count2: { key: "notCmply", label: "Not Comply" }, trendKey: "ffg" },
+  { key: "fulfillmentGuarantee", label: "Fulfillment Guarantee", shortLabel: "FFG", target: 99.40, count1: { key: "comply", label: "Comply" }, count2: { key: "notCmply", label: "Not Comply" }, trendKey: "ffg" },
   { key: "tti1X24Jam", label: "TTI 1x24 Jam", shortLabel: "TTI 1x24", target: 93.00, count1: { key: "comply", label: "Comply" }, count2: { key: "notCmply", label: "Not Comply" }, trendKey: "tti1x24Jam" },
-  { key: "ttrFulfillmentGuarantee3Jam", label: "TTR FFG 3 Jam", shortLabel: "TTR FFG", target: 87.00, count1: { key: "jmlTerukur", label: "Jml Terukur" }, count2: { key: "undrspc", label: "Underspec" }, trendKey: "ttrFfg" },
-  { key: "underspecGuarantee", label: "Underspec Guarantee", shortLabel: "Underspec", target: 99.30, count1: { key: "jmlPs", label: "Jml PS" }, count2: { key: "jmlPi", label: "Jml PI" }, trendKey: "underspecGuarantee" },
-  { key: "psToPiRatio", label: "PS to PI Ratio", shortLabel: "PS/PI Ratio", target: 93.00, trendKey: "psToPiRatio" },
+  { key: "ttrFulfillmentGuarantee3Jam", label: "TTR FFG 3 Jam", shortLabel: "TTR FFG", target: 87.00, count1: { key: "comply", label: "Comply" }, count2: { key: "notCmply", label: "Not Comply" }, trendKey: "ttrFfg" },
+  { key: "underspecGuarantee", label: "Underspec Guarantee", shortLabel: "Underspec", target: 99.30, count1: { key: "jmlTerukur", label: "Jml Terukur" }, count2: { key: "undrspc", label: "Underspec" }, trendKey: "underspecGuarantee" },
+  { key: "psToPiRatio", label: "PS to PI Ratio", shortLabel: "PS/PI Ratio", target: 93.00, count1: { key: "jmlPs", label: "Jml PS" }, count2: { key: "jmlPi", label: "Jml PI" }, trendKey: "psToPiRatio" },
 ];
 
 const ASSURANCE_METRIC_CONFIGS: EbisMetricConfig[] = [
-  { key: "qGangguan", label: "Q-Gangguan", shortLabel: "Q-Ggn", target: 2.40, isLowerBetter: true, count1: { key: "tiketGgn", label: "Tiket Ggn" }, count2: { key: "gaul", label: "Gaul" }, trendKey: "qHsi" },
-  { key: "asgarHsi", label: "ASGAR HSI", shortLabel: "ASGAR HSI", target: 91.00, count1: { key: "gaul", label: "Gaul" }, count2: { key: "tiketGgn", label: "Tiket Ggn" }, trendKey: "asgarHsi" },
-  { key: "asgarDatin", label: "ASGAR DATIN", shortLabel: "ASGAR DTN", target: 90.00, count1: { key: "gaul", label: "Gaul" }, count2: { key: "tiketGgn", label: "Tiket Ggn" }, trendKey: "asgarDatin" },
+  { key: "qGangguan", label: "Q-Gangguan", shortLabel: "Q-Ggn", target: 2.40, isLowerBetter: true, count1: { key: "tiketGgn", label: "Tiket Ggn" }, count2: { key: "lisPlgn", label: "LIS Plgn" }, trendKey: "qHsi" },
+  { key: "asgarHsi", label: "ASGAR HSI", shortLabel: "ASGAR HSI", target: 91.00, count1: { key: "tiketGgn", label: "Tiket Ggn" }, count2: { key: "gaul", label: "Gaul" }, trendKey: "asgarHsi" },
+  { key: "asgarDatin", label: "ASGAR DATIN", shortLabel: "ASGAR DTN", target: 90.00, count1: { key: "tiketGgn", label: "Tiket Ggn" }, count2: { key: "gaul", label: "Gaul" }, trendKey: "asgarDatin" },
   { key: "asgarWifi", label: "ASGAR WIFI", shortLabel: "ASGAR WIFI", target: 90.50, count1: { key: "gaul", label: "Gaul" }, count2: { key: "terganggu", label: "Terganggu" }, trendKey: "asgarWifi" },
   { key: "ttr24jRegulerIndibiz", label: "TTR 24J Reguler Indibiz", shortLabel: "TTR 24J", target: 91.00, count1: { key: "comply", label: "Comply" }, count2: { key: "notComp", label: "Not Comply" }, trendKey: "ttr24jRegulerIndibiz" },
   { key: "complianceDatinK2", label: "Compliance Datin K2", shortLabel: "COMPLIANCE K2", target: 95.00, count1: { key: "comply", label: "Comply" }, count2: { key: "notCmply", label: "Not Comply" } },
   { key: "complianceDatinK3", label: "Compliance Datin K3", shortLabel: "COMPLIANCE K3", target: 92.00, count1: { key: "comply", label: "Comply" }, count2: { key: "notCmply", label: "Not Comply" } },
 ];
+
+function formatPercentOrText(val: unknown, fixed2: boolean = false): string {
+  if (val === null || val === undefined || val === "") return "-";
+  if (typeof val === "number") {
+    if (isNaN(val)) return "-";
+    if (fixed2) return `${val.toFixed(2)}%`;
+    return val % 1 === 0 ? `${val}%` : `${val.toFixed(2)}%`;
+  }
+  const s = String(val).trim();
+  if (!s) return "-";
+  const num = parseFloat(s.replace("%", "").replace(",", "."));
+  if (!isNaN(num) && /^-?\d+([.,]\d+)?%?$/.test(s)) {
+    return fixed2 ? `${num.toFixed(2)}%` : s.endsWith("%") ? s : `${s}%`;
+  }
+  return s;
+}
 
 function isMetricAchieved(realVal: number, config?: EbisMetricConfig | null): boolean {
   if (isNaN(realVal) || !config) return false;
@@ -110,12 +126,7 @@ function MetricPill({
   const realVal = typeof metric.real === "number" ? metric.real : parseFloat(String(metric.real ?? "").replace(',', '.'));
   const isAchieved = isMetricAchieved(realVal, config);
 
-  const realDisplay =
-    typeof metric.real === "number"
-      ? metric.real % 1 === 0
-        ? `${metric.real}%`
-        : `${metric.real.toFixed(2)}%`
-      : metric.real != null && metric.real !== "" ? `${metric.real}%` : "-";
+  const realDisplay = formatPercentOrText(metric.real);
 
   return (
     <div
@@ -159,12 +170,7 @@ function MetricCell({ metric, config, unachievingOnly }: { metric: MetricData; c
     );
   }
 
-  const realDisplay =
-    typeof metric.real === "number"
-      ? metric.real % 1 === 0
-        ? `${metric.real}%`
-        : `${metric.real.toFixed(2)}%`
-      : metric.real != null && metric.real !== "" ? `${metric.real}%` : "-";
+  const realDisplay = formatPercentOrText(metric.real);
 
   const anyMetric = metric as any;
   const hasDetail =
@@ -1442,7 +1448,7 @@ export function ReportEbisEastern({ data, assuranceData, trendData }: ReportEbis
                         isAchieved ? "text-emerald-500" : "text-rose-500"
                       )}
                     >
-                      {!isNaN(realVal) ? `${realVal.toFixed(2)}%` : metric.real != null && metric.real !== "" ? `${metric.real}%` : "-"}
+                      {formatPercentOrText(metric.real, true)}
                     </span>
                   </div>
 
@@ -1534,7 +1540,7 @@ export function ReportEbisEastern({ data, assuranceData, trendData }: ReportEbis
                       const m = (sto as any)[mc.key];
                       const target = mc.target;
                       const count1Val = mc.count1 ? m?.[mc.count1.key] : undefined;
-                      const count2Val = mc.count2 ? (m?.[mc.count2.key] ?? m?.notCmply ?? m?.notComply ?? m?.notComp) : undefined;
+                      const count2Val = mc.count2 ? m?.[mc.count2.key] : undefined;
                       const realVal = m ? (typeof m.real === 'number' ? m.real : parseFloat(String(m.real ?? "").replace(',', '.'))) : NaN;
                       const isAchieved = isMetricAchieved(realVal, mc);
 
@@ -1553,12 +1559,24 @@ export function ReportEbisEastern({ data, assuranceData, trendData }: ReportEbis
 
                       return (
                         <Fragment key={mc.key}>
-                          <td className={cn("px-4 py-2 text-center font-bold text-rose-500", idx !== 0 && "border-l-2 border-[var(--border)]")}>
-                            {m?.real != null ? (typeof m.real === 'number' ? m.real.toFixed(2) + '%' : String(m.real).endsWith('%') ? m.real : m.real + '%') : '-'}
+                          <td
+                            className={cn(
+                              "px-4 py-2 text-center font-bold",
+                              isNaN(realVal)
+                                ? "text-foreground-muted"
+                                : isAchieved
+                                ? "text-emerald-500"
+                                : "text-rose-500",
+                              idx !== 0 && "border-l-2 border-[var(--border)]"
+                            )}
+                          >
+                            {formatPercentOrText(m?.real, true)}
                           </td>
                           <td className="px-4 py-2 text-center border-l border-[var(--border)]/30">{target ?? '-'}</td>
                           <td className="px-4 py-2 text-center border-l border-[var(--border)]/30">
-                            {typeof m?.ach === 'number' ? (m.ach * 100).toFixed(2) + '%' : (m?.ach ?? '-')}
+                            {typeof m?.ach === 'number'
+                              ? `${(m.ach > 10 ? m.ach : m.ach * 100).toFixed(2)}%`
+                              : (m?.ach ?? '-')}
                           </td>
                           <td className="px-4 py-2 text-center border-l border-[var(--border)]/30">{m?.trend ?? '-'}</td>
                           {mc.count1 && <td className="px-4 py-2 text-center border-l border-[var(--border)]/30">{count1Val ?? '-'}</td>}

@@ -33,6 +33,22 @@ ChartJS.register(ArcElement, Tooltip, Legend, CategoryScale, LinearScale, PointE
 
 // ─── Sub-components ─────────────────────────────────────────────────────────
 
+function formatPercentOrText(val: unknown, fixed2: boolean = false): string {
+  if (val === null || val === undefined || val === "") return "-";
+  if (typeof val === "number") {
+    if (isNaN(val)) return "-";
+    if (fixed2) return `${val.toFixed(2)}%`;
+    return val % 1 === 0 ? `${val}%` : `${val.toFixed(2)}%`;
+  }
+  const s = String(val).trim();
+  if (!s) return "-";
+  const num = parseFloat(s.replace("%", "").replace(",", "."));
+  if (!isNaN(num) && /^-?\d+([.,]\d+)?%?$/.test(s)) {
+    return fixed2 ? `${num.toFixed(2)}%` : s.endsWith("%") ? s : `${s}%`;
+  }
+  return s;
+}
+
 /** Icon that represents a trend */
 function TrendIcon({ trend }: { trend: string }) {
   const c = getTrendColor(trend);
@@ -72,12 +88,7 @@ function MetricPill({
   const target = WSA_TARGETS[metricKey] || 0;
   const isAchieved = !isNaN(realVal) && realVal >= target;
 
-  const realDisplay =
-    typeof metric.real === "number"
-      ? metric.real % 1 === 0
-        ? `${metric.real}%`
-        : `${metric.real.toFixed(2)}%`
-      : `${metric.real}%`;
+  const realDisplay = formatPercentOrText(metric.real);
 
   return (
     <div
@@ -114,12 +125,7 @@ function MetricCell({ metric, metricKey, unachievingOnly }: { metric: MetricData
     );
   }
 
-  const realDisplay =
-    typeof metric.real === "number"
-      ? metric.real % 1 === 0
-        ? `${metric.real}%`
-        : `${metric.real.toFixed(2)}%`
-      : `${metric.real}%`;
+  const realDisplay = formatPercentOrText(metric.real);
 
   const hasDetail =
     metric.comply !== undefined || metric.notComply !== undefined;
@@ -1333,7 +1339,7 @@ export function ReportIHEastern({ data, trendData }: ReportIHEasternProps) {
                         isAchieved ? "text-emerald-500" : "text-rose-500"
                       )}
                     >
-                      {!isNaN(realVal) ? `${realVal.toFixed(2)}%` : metric.real != null ? `${metric.real}%` : "-"}
+                      {formatPercentOrText(metric.real, true)}
                     </span>
                   </div>
 
@@ -1443,14 +1449,26 @@ export function ReportIHEastern({ data, trendData }: ReportIHEasternProps) {
 
                       return (
                         <Fragment key={mc.key}>
-                          <td className={cn("px-4 py-2 text-center font-bold text-rose-500", idx !== 0 && "border-l-2 border-[var(--border)]")}>
-                            {m?.real != null ? (typeof m.real === 'number' ? m.real.toFixed(2) + '%' : String(m.real).endsWith('%') ? m.real : m.real + '%') : '-'}
+                          <td
+                            className={cn(
+                              "px-4 py-2 text-center font-bold",
+                              isNaN(realVal)
+                                ? "text-foreground-muted"
+                                : isAchieved
+                                ? "text-emerald-500"
+                                : "text-rose-500",
+                              idx !== 0 && "border-l-2 border-[var(--border)]"
+                            )}
+                          >
+                            {formatPercentOrText(m?.real, true)}
                           </td>
                           <td className="px-4 py-2 text-center border-l border-[var(--border)]/30">
-                            {typeof m?.h1 === 'number' ? m.h1.toFixed(2) + '%' : (m?.h1 ?? '-')}
+                            {formatPercentOrText(m?.h1, true)}
                           </td>
                           <td className="px-4 py-2 text-center border-l border-[var(--border)]/30">
-                            {typeof m?.ach === 'number' ? (m.ach * 100).toFixed(2) + '%' : (m?.ach ?? '-')}
+                            {typeof m?.ach === 'number'
+                              ? `${(m.ach > 10 ? m.ach : m.ach * 100).toFixed(2)}%`
+                              : (m?.ach ?? '-')}
                           </td>
                           <td className="px-4 py-2 text-center border-l border-[var(--border)]/30">{m?.trend ?? '-'}</td>
                         </Fragment>
