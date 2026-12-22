@@ -151,11 +151,20 @@ export function normalizeEbisFFData(data: any) {
   arr.forEach((district: any) => {
     if (!district) return;
     normalizeEbisFFRecord(district.districtSummary);
-    district.serviceAreas?.forEach((sa: any) => {
-      if (!sa) return;
-      normalizeEbisFFRecord(sa.summary);
-      sa.stos?.forEach((sto: any) => normalizeEbisFFRecord(sto));
-    });
+    if (Array.isArray(district.serviceAreas)) {
+      district.serviceAreas = district.serviceAreas.filter(
+        (sa: any) =>
+          sa &&
+          !(
+            (!Array.isArray(sa.stos) || sa.stos.length === 0) &&
+            /KPI\s+WISA/i.test(String(sa.serviceArea || ""))
+          )
+      );
+      district.serviceAreas.forEach((sa: any) => {
+        normalizeEbisFFRecord(sa.summary);
+        sa.stos?.forEach((sto: any) => normalizeEbisFFRecord(sto));
+      });
+    }
   });
   return arr;
 }
@@ -437,11 +446,20 @@ export function normalizeIHData(data: any) {
   arr.forEach((district: any) => {
     if (!district) return;
     normalizeIHRecord(district.districtSummary);
-    district.serviceAreas?.forEach((sa: any) => {
-      if (!sa) return;
-      normalizeIHRecord(sa.summary);
-      sa.stos?.forEach((sto: any) => normalizeIHRecord(sto));
-    });
+    if (Array.isArray(district.serviceAreas)) {
+      district.serviceAreas = district.serviceAreas.filter(
+        (sa: any) =>
+          sa &&
+          !(
+            (!Array.isArray(sa.stos) || sa.stos.length === 0) &&
+            /KPI\s+WISA/i.test(String(sa.serviceArea || ""))
+          )
+      );
+      district.serviceAreas.forEach((sa: any) => {
+        normalizeIHRecord(sa.summary);
+        sa.stos?.forEach((sto: any) => normalizeIHRecord(sto));
+      });
+    }
   });
   return arr;
 }

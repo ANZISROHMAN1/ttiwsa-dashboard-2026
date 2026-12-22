@@ -203,7 +203,7 @@ export async function fetchDashboardData(
       basic
         ? Promise.resolve([])
         : getFeedData<any>(
-            "feed_report_ib_v3",
+            "feed_report_ib_v4",
             async () => {
               const res = await fetchWithTimeout(EBIS_API_URL, signal, 25000);
               if (!res.ok) throw new Error(`Report IB API returned ${res.status}`);

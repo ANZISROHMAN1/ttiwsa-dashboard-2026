@@ -9,7 +9,7 @@ export async function GET(request: Request) {
   try {
     const url = new URL(request.url);
     const refresh = url.searchParams.get("refresh") === "true";
-    const cacheKey = "report_ebis_data_v3";
+    const cacheKey = "report_ebis_data_v4";
 
     if (!refresh) {
       const cached = await getCachedData(cacheKey);
